@@ -1,0 +1,174 @@
+# Implementation plan: LLM gateway
+
+## The problem
+
+Every app that calls an LLM provider ends up rebuilding the same plumbing, usually badly: who is
+allowed to call, how fast, how much they may spend, what happens when the provider is slow or down,
+and whether the same answer is paid for twice. A gateway does it once, in front of every app.
+
+Gateways like this exist (LiteLLM is the best known, and much broader). This one is small on purpose.
+Its point is that each guarantee is measured under failure: what the circuit breaker does to latency
+during an outage, which failures fallback can't rescue, what fallback wastes, and whether per-key
+budgets hold when twenty streams start at once.
+
+## Non-goals
+
+- **Real providers this week.** Providers are mocks with faults set per run, so anyone can rerun every
+  experiment without a key or a bill. The README says what mocks can't show.
+- **Many API shapes.** One public wire format (a subset of Anthropic's Messages API: `model`,
+  `max_tokens`, `messages`, `temperature`, `stream`), and no adapters for others.
+- **Semantic caching, bulkheads, multi-region, a UI, an admin API.** Keys are created with a script.
+- **Production capacity figures.** Everything runs on one laptop over loopback.
+
+## The API
+
+| Method and path | Purpose | Responses |
+| --- | --- | --- |
+| `POST /v1/messages` | A completion, streamed or not. `model` is an alias the gateway maps to a chain of providers | `200`, `400`, `401`, `429`, `503`, `504` |
+| `GET /healthz`, `GET /readyz` | Liveness, and readiness including Redis | `200`, `503` |
+
+- **Auth:** `Authorization: Bearer <key>`. Keys are stored as SHA-256 hashes and looked up by hash.
+  No key or an unknown key: `401`.
+- **Rate limit exceeded:** `429` with `Retry-After` and error type `rate_limited`.
+- **Budget exhausted:** `429` with error type `budget_exhausted` and `Retry-After` until the budget
+  resets (budgets are tokens per key per UTC day). One status for "slow down" and "stop for today",
+  told apart by the error type, as the big providers do.
+- **Every provider failed:** a cached response if one exists, with `x-gateway-degraded: cached`;
+  otherwise `503` with `Retry-After`. A request that ran out of time: `504`.
+- **Response headers:** `x-gateway-provider` (who answered), `x-gateway-cache` (`hit` or `miss`),
+  `x-gateway-attempts`.
+- **Streaming** is server-sent events in the same shape as the providers': `message_start`,
+  `content_block_delta`, `message_delta` (with usage), `message_stop`, or `error`.
+
+## How a request flows
+
+1. **Auth:** hash the key, look it up in Redis.
+2. **Rate limit:** take one token from the key's bucket. A Lua script refills, checks and takes in one
+   atomic step, so concurrent requests on different gateway instances can't both take the last token.
+3. **Cache:** only for deterministic requests (temperature 0, or `x-gateway-cache: on`). The key is a
+   hash of the API key's id, the alias, the messages and the parameters, so one tenant's answer can't
+   be served to another. A hit is replayed, as a stream if the request asked for one, and costs nothing
+   against the budget.
+4. **Budget:** reserve the request's input estimate plus its `max_tokens`, atomically (Lua). If the
+   reservation doesn't fit, refuse. When the call ends, settle: charge the tokens actually used and
+   refund the rest. A cancelled or failed call refunds whatever wasn't used.
+5. **Route:** try the alias's providers in order, one attempt each, inside the request's overall
+   deadline. A provider whose breaker is open is skipped. Never two attempts at the same provider within
+   one request: retries stacked under fallback multiply load exactly when a provider is struggling.
+6. **Fall back** on connection errors, 5xx, timeouts, a provider's 429, or an open breaker. Never on
+   400, 401 or 422: the request itself is wrong, and every provider will say so. **Never after the first
+   byte has reached the client:** a stream that breaks after that ends with an `error` event, and the
+   tokens actually generated are charged.
+7. **Timeouts:** time to first token, idle time between chunks, and an overall deadline. When one fires,
+   the upstream request is cancelled with `AbortController`.
+8. **Breaker:** one per provider, per gateway instance. It opens after N consecutive failures (or a
+   failure rate over a window), stays open for a set time, then lets one half-open probe through; the
+   probe's result closes or reopens it. Shared breaker state in Redis is the alternative: every instance
+   would trip together, at the cost of a Redis round trip on every attempt and a shared failure point. A
+   per-instance breaker trips a little later on each instance and keeps working if Redis is slow.
+
+## The mock provider
+
+A separate HTTP server speaking the same wire format, so faults travel over a real network connection.
+Each run sets its faults, from a seed so runs repeat:
+
+- a latency distribution for the first token and between chunks
+- an error rate (500s), and 429s with `retry-after`
+- hangs (accepts the request, never answers)
+- streams that disconnect after the first chunk
+- a scripted outage window (down from second X to second Y)
+
+Every response carries token usage, and the mock counts every token it generated, including for
+requests the gateway abandoned, so the experiment can measure what fallback wastes.
+
+## The experiment
+
+An open-model load generator (a small Node script: requests start on a fixed schedule whether or not
+earlier ones have finished; k6 handles server-sent events poorly), with a warm-up, each mode run at
+least three times, and the spread reported.
+
+**Timeline run:** steady load against an alias whose primary provider has an outage in the middle of
+the run, then recovers. Per second: success rate, p50 and p95 latency, and the breaker's state changes.
+
+| Mode | What it shows | Expected shape, written before running |
+| --- | --- | --- |
+| No fallback | The outage passes straight through | Success drops to about the fault rate during the outage |
+| Fallback, no breaker | Every request waits for the dead provider first | Success stays high, but p95 during the outage rises by about the first-token timeout |
+| Fallback and breaker | Requests skip the dead provider once it trips | Success stays high; p95 rises for the few requests before the breaker opens, then falls close to normal; one probe per open period |
+
+**Also measured:**
+
+- **Failures fallback can't rescue:** streams the mock breaks after the first chunk. Expected: success
+  stays below 100% by about that fault's rate, whatever the mode.
+- **Spend wasted by fallback:** tokens the mock generated for attempts the gateway abandoned, as a share
+  of all tokens generated. Expected: zero without timeouts firing, and rising with the hang rate.
+- **Budgets under concurrency:** N concurrent streaming requests against a key with little budget left.
+  Expected: reserve-then-settle never overspends; check-then-charge overspends by roughly N minus one
+  requests' worth.
+- **The limiter across two instances:** two gateway instances, one key. Expected: the Redis bucket holds
+  the limit; a per-instance bucket lets through about twice the rate.
+- **Cache savings:** a workload where a stated share of requests repeat earlier prompts. Hit rate and
+  tokens saved.
+- **Overhead:** the same requests sent straight to the mock and through the gateway, on loopback. The
+  added p50 and p95, and Redis round trips per request.
+
+## Each concept switched off
+
+| Concept | With it | Switched off, this breaks |
+| --- | --- | --- |
+| API key auth | Unknown keys get 401; keys are stored hashed | Anyone can call, and stored keys could be read |
+| Rate limiting in Redis | Two instances together hold one key to its limit | Per-instance buckets let through about twice the rate |
+| Budget reservation | Concurrent streams never pass the budget | Check-then-charge overspends (measured) |
+| Timeouts | A hanging provider is abandoned after the first-token timeout | Requests hang until the client gives up |
+| Fallback | A primary outage doesn't reach clients | Success falls with the primary's outage |
+| Circuit breaker | Outage-time p95 stays near normal after the trip | Every request waits out the timeout first |
+| Graceful degradation | All providers down: cached answers served, or a fast 503 | Requests fail slowly, with no hint when to retry |
+| Response cache | Repeats cost nothing and come back fast | Every repeat is paid for again |
+| Tenant-scoped cache keys | One key's cached answer is never served to another | A shared cache leaks answers across tenants (test) |
+
+## Code structure
+
+- `src/server.ts`: the HTTP server (Node's own `http`, no framework, to keep the overhead measurable).
+- `src/auth.ts`, `src/ratelimit.ts`, `src/budget.ts`: keys, the bucket and budgets, each a Lua script
+  run through the Redis client.
+- `src/router.ts`, `src/breaker.ts`, `src/timeouts.ts`: attempts, fallback and the breaker.
+- `src/cache.ts`, `src/stream.ts`: the response cache and server-sent events.
+- `src/config.ts`: aliases, provider chains, limits.
+- `mock/`: the mock provider. `tools/`: the load generator, the experiment runner, the chart, the key
+  script. `test/`: Vitest, with Redis in Testcontainers as in Week 2.
+
+Stack: TypeScript on Node 22 with native type stripping (no build step), TypeScript 7 for
+`tsc --noEmit`, the official `redis` client, Vitest with Testcontainers, Docker Compose for Redis.
+
+## Honest limits, stated now
+
+- **The faults are self-authored.** Fallback rescues the failures the mock is written to produce. That's
+  why the headline is what each feature costs and where it stops helping, not that it works.
+- **Mocks, not providers.** Real providers fail in messier ways and bill differently. No paid calls this
+  week.
+- **The breaker is per instance**, by choice (above).
+- **Loopback latency on one laptop.** The gateway's added latency here is a floor, not a production
+  figure.
+
+## Definition of done
+
+- Every row of the switched-off table has a passing test or a published experiment.
+- The timeline run, in all three modes, three times each, with a chart.
+- The budget-concurrency and two-instance limiter results.
+- CI runs the tests and a short fault-injection smoke run.
+- The README covers the problem, the results, how to rerun them, the decisions and the limits, and has
+  had an independent review before going public.
+- The explain test is passed.
+
+## Schedule (Monday 7 to Sunday 13 December; one day short)
+
+- **Monday:** concepts, this plan, README pitch, skeleton, CI.
+- **Tuesday:** the mock provider, auth, the rate limiter, budget reservation, with tests.
+- **Wednesday:** the breaker, timeouts, fallback, streaming. (Also the weekly open-source hour.)
+- **Thursday:** the cache, degradation, the load generator, every experiment run.
+- **Friday:** results, chart, README, explain test, independent review, ship.
+- **Saturday and Sunday:** buffer.
+
+If time runs short, cut in this order: stream caching (cache non-streamed responses only), the
+two-instance limiter run, then the cache-savings workload. Keep the budget-concurrency result and the
+breaker timeline: they're the headline.
