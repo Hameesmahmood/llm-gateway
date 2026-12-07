@@ -51,7 +51,10 @@ budgets hold when twenty streams start at once.
    against the budget.
 4. **Budget:** reserve the request's input estimate plus its `max_tokens`, atomically (Lua). If the
    reservation doesn't fit, refuse. When the call ends, settle: charge the tokens actually used and
-   refund the rest. A cancelled or failed call refunds whatever wasn't used.
+   refund the rest. A cancelled or failed call refunds whatever wasn't used. Each reservation is its
+   own Redis key with a TTL of the request's deadline plus a margin, and the budget left is the limit
+   minus tokens spent minus live reservations, so a gateway that dies between reserving and settling
+   leaks a reservation only until its TTL runs out.
 5. **Route:** try the alias's providers in order, one attempt each, inside the request's overall
    deadline. A provider whose breaker is open is skipped. Never two attempts at the same provider within
    one request: retries stacked under fallback multiply load exactly when a provider is struggling.
@@ -61,22 +64,29 @@ budgets hold when twenty streams start at once.
    tokens actually generated are charged.
 7. **Timeouts:** time to first token, idle time between chunks, and an overall deadline. When one fires,
    the upstream request is cancelled with `AbortController`.
-8. **Breaker:** one per provider, per gateway instance. It opens after N consecutive failures (or a
-   failure rate over a window), stays open for a set time, then lets one half-open probe through; the
-   probe's result closes or reopens it. Shared breaker state in Redis is the alternative: every instance
+8. **Breaker:** one per provider, per gateway instance. It opens after **5 consecutive failures**,
+   stays open for **5 seconds**, then lets one half-open probe through; the probe's result closes it or
+   reopens it for another 5 seconds. (Consecutive failures rather than a failure rate over a window:
+   simpler to reason about, and the prediction below follows directly from it.) Shared breaker state in Redis is the alternative: every instance
    would trip together, at the cost of a Redis round trip on every attempt and a shared failure point. A
    per-instance breaker trips a little later on each instance and keeps working if Redis is slow.
 
 ## The mock provider
 
 A separate HTTP server speaking the same wire format, so faults travel over a real network connection.
-Each run sets its faults, from a seed so runs repeat:
+**Faults are decided per request, not drawn from a shared random stream.** The load generator gives
+every request an id and a scheduled send time, and the mock decides each request's fault from a hash of
+the run's seed and that id, and places an outage by the request's scheduled time. With concurrency, a
+shared seeded stream would be consumed in arrival order, so two modes would face different faults and
+a repeat wouldn't repeat. Keyed this way, every mode faces the same faults on the same requests: the
+comparison between modes is paired. Each run sets:
 
 - a latency distribution for the first token and between chunks
 - an error rate (500s), and 429s with `retry-after`
 - hangs (accepts the request, never answers)
 - streams that disconnect after the first chunk
-- a scripted outage window (down from second X to second Y)
+- a scripted outage window (down from second X to second Y), in one of two modes: **fast** (every
+  request gets a 503 at once) or **hanging** (requests are accepted and never answered)
 
 Every response carries token usage, and the mock counts every token it generated, including for
 requests the gateway abandoned, so the experiment can measure what fallback wastes.
@@ -87,14 +97,22 @@ An open-model load generator (a small Node script: requests start on a fixed sch
 earlier ones have finished; k6 handles server-sent events poorly), with a warm-up, each mode run at
 least three times, and the spread reported.
 
-**Timeline run:** steady load against an alias whose primary provider has an outage in the middle of
-the run, then recovers. Per second: success rate, p50 and p95 latency, and the breaker's state changes.
+**Metrics.** A request succeeds if it gets a complete response, or a stream that ends with
+`message_stop`; a stream that errors after its first chunk is a failure. Streams report time to first
+token and total time separately: the breaker's effect shows in time to first token.
 
-| Mode | What it shows | Expected shape, written before running |
+**Timeline runs:** steady load against an alias whose primary provider has an outage in the middle of
+the run, then recovers. Per second: success rate, p50 and p95 time to first token, requests sent to the
+primary, and the breaker's state changes. Each of the three modes runs against both outage modes.
+
+| Mode | Fast outage (503s): expected | Hanging outage: expected |
 | --- | --- | --- |
-| No fallback | The outage passes straight through | Success drops to about the fault rate during the outage |
-| Fallback, no breaker | Every request waits for the dead provider first | Success stays high, but p95 during the outage rises by about the first-token timeout |
-| Fallback and breaker | Requests skip the dead provider once it trips | Success stays high; p95 rises for the few requests before the breaker opens, then falls close to normal; one probe per open period |
+| No fallback | Success near 0% inside the window, normal outside | Success near 0% inside the window; each request takes the full first-token timeout to fail |
+| Fallback, no breaker | Success stays high; p95 barely moves (a failed attempt costs milliseconds); but every request in the window is still sent to the dead primary | Success stays high; p95 time to first token rises by about the first-token timeout, for every request in the window |
+| Fallback and breaker | Success stays high; requests to the dead primary fall to about 5 per instance before the trip, plus one probe every 5 seconds | Success stays high; about 5 requests per instance pay the timeout before the trip, then p95 returns close to normal; one probe every 5 seconds, each paying the timeout |
+
+The gap between the two outage modes is itself a result: against fast failures the breaker mainly saves
+load on the struggling provider; against hangs it saves latency.
 
 **Also measured:**
 
@@ -105,6 +123,10 @@ the run, then recovers. Per second: success rate, p50 and p95 latency, and the b
 - **Budgets under concurrency:** N concurrent streaming requests against a key with little budget left.
   Expected: reserve-then-settle never overspends; check-then-charge overspends by roughly N minus one
   requests' worth.
+- **What reservation costs:** requests refused because their `max_tokens` didn't fit, although their
+  actual use would have. Expected: none while the budget is roomy, rising as it nears exhaustion, and
+  higher the more `max_tokens` overstates actual use. That's this feature's boundary, and it's
+  measured, not assumed away.
 - **The limiter across two instances:** two gateway instances, one key. Expected: the Redis bucket holds
   the limit; a per-instance bucket lets through about twice the rate.
 - **Cache savings:** a workload where a stated share of requests repeat earlier prompts. Hit rate and
