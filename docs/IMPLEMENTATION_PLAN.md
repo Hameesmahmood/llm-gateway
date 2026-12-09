@@ -85,11 +85,20 @@ comparison between modes is paired. Each run sets:
 - an error rate (500s), and 429s with `retry-after`
 - hangs (accepts the request, never answers)
 - streams that disconnect after the first chunk
+- slow generation: tokens trickle in at a fraction of the normal rate, past the request's deadline
 - a scripted outage window (down from second X to second Y), in one of two modes: **fast** (every
   request gets a 503 at once) or **hanging** (requests are accepted and never answered)
 
-Every response carries token usage, and the mock counts every token it generated, including for
-requests the gateway abandoned, so the experiment can measure what fallback wastes.
+Every response carries token usage, and the mock counts every token it billed, including for requests
+the gateway abandoned, so the experiment can measure what fallback wastes. **The billing rule:** input
+tokens are billed once generation starts (at the first token), and output tokens as they're generated,
+until the response ends or the client disconnects; generation stops on disconnect. A hang never starts,
+so it bills nothing. A slow generation the gateway abandons bills what it produced before it was cut
+off: that's where fallback's waste comes from.
+
+**Token estimates.** Before a call the gateway estimates input tokens as one per four characters of
+each message plus four per message, a deliberate overestimate; the reservation is that estimate plus
+`max_tokens`. Settlement uses the provider's reported usage.
 
 ## The experiment
 
@@ -182,15 +191,19 @@ Stack: TypeScript on Node 22 with native type stripping (no build step), TypeScr
   had an independent review before going public.
 - The explain test is passed.
 
-## Schedule (Monday 7 to Sunday 13 December; one day short)
+## Schedule (Monday 7 to Sunday 13 December; started a day short, and Tuesday was missed)
 
-- **Monday:** concepts, this plan, README pitch, skeleton, CI.
-- **Tuesday:** the mock provider, auth, the rate limiter, budget reservation, with tests.
-- **Wednesday:** the breaker, timeouts, fallback, streaming. (Also the weekly open-source hour.)
-- **Thursday:** the cache, degradation, the load generator, every experiment run.
-- **Friday:** results, chart, README, explain test, independent review, ship.
-- **Saturday and Sunday:** buffer.
+- **Monday:** concepts, this plan, README pitch, skeleton, CI. *(Done.)*
+- **Tuesday:** missed; its work moved to Wednesday.
+- **Wednesday:** the mock provider, auth, the rate limiter, budget reservation, with tests; auth and
+  rate limits wired into `/v1/messages`.
+- **Thursday:** routing, timeouts, fallback, the breaker, streaming, with budgets reserved and settled
+  around each call. (Also the weekly open-source hour, moved from Wednesday.)
+- **Friday:** the cache (non-streamed responses), degradation, the load generator, the CI smoke run,
+  and every experiment run: 3 modes × 2 outage modes × 3 repeats, about 90 seconds each.
+- **Saturday:** results, chart, README, explain test, independent review.
+- **Sunday:** ship.
 
-If time runs short, cut in this order: stream caching (cache non-streamed responses only), the
-two-instance limiter run, then the cache-savings workload. Keep the budget-concurrency result and the
-breaker timeline: they're the headline.
+**Already cut:** caching streamed responses (only non-streamed responses are cached). If more has to go,
+cut in this order: the two-instance limiter run, then the cache-savings workload. Keep the
+budget-concurrency result and the breaker timeline: they're the headline.

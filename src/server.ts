@@ -1,10 +1,28 @@
 // The gateway's HTTP server: Node's own http module, no framework, so the overhead the gateway adds
 // stays small and measurable.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { type ApiKey, parseBearer } from "./auth.ts";
+import type { RateLimiter } from "./ratelimit.ts";
+import { MAX_BODY_BYTES, parseMessagesRequest } from "./request.ts";
 
 export interface Deps {
   /** Resolves if Redis answers; the readiness check depends on it. */
   pingRedis: () => Promise<void>;
+  lookupKey: (raw: string) => Promise<ApiKey | null>;
+  limiter: RateLimiter;
+}
+
+class HttpError extends Error {
+  readonly status: number;
+  readonly type: string;
+  readonly headers: Record<string, string>;
+
+  constructor(status: number, type: string, message: string, headers: Record<string, string> = {}) {
+    super(message);
+    this.status = status;
+    this.type = type;
+    this.headers = headers;
+  }
 }
 
 function json(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
@@ -12,24 +30,69 @@ function json(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.end(JSON.stringify(body));
 }
 
+function errorBody(type: string, message: string) {
+  return { type: "error", error: { type, message } };
+}
+
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_BODY_BYTES) throw new HttpError(413, "request_too_large", `the body is over ${MAX_BODY_BYTES} bytes`);
+    chunks.push(chunk as Buffer);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new HttpError(400, "invalid_request_error", "the body isn't valid JSON");
+  }
+}
+
+async function messages(deps: Deps, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const raw = parseBearer(req.headers.authorization);
+  const key = raw ? await deps.lookupKey(raw) : null;
+  if (!key) throw new HttpError(401, "authentication_error", "a valid API key is required (Authorization: Bearer ...)");
+
+  const limit = await deps.limiter.take(key.id, key.rpm);
+  if (!limit.allowed) {
+    throw new HttpError(429, "rate_limited", `over ${key.rpm} requests a minute`, {
+      "retry-after": String(Math.max(1, Math.ceil(limit.retryAfterMs / 1000))),
+    });
+  }
+
+  const parsed = parseMessagesRequest(await readBody(req));
+  if (!parsed.ok) throw new HttpError(400, "invalid_request_error", parsed.error);
+
+  // Routing, timeouts, fallback, the breaker, budgets and streaming land on Thursday.
+  json(res, 501, errorBody("not_implemented", "routing isn't built yet"));
+}
+
 export function createGateway(deps: Deps): Server {
   return createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    const path = (req.url ?? "/").split("?")[0];
-    if (req.method === "GET" && path === "/healthz") {
-      return json(res, 200, { status: "ok" });
-    }
-    if (req.method === "GET" && path === "/readyz") {
-      try {
-        await deps.pingRedis();
-        return json(res, 200, { status: "ready" });
-      } catch {
-        return json(res, 503, { status: "not ready", reason: "redis unreachable" });
+    try {
+      const path = (req.url ?? "/").split("?")[0];
+      if (req.method === "GET" && path === "/healthz") return json(res, 200, { status: "ok" });
+      if (req.method === "GET" && path === "/readyz") {
+        try {
+          await deps.pingRedis();
+          return json(res, 200, { status: "ready" });
+        } catch {
+          return json(res, 503, { status: "not ready", reason: "redis unreachable" });
+        }
+      }
+      if (req.method === "POST" && path === "/v1/messages") return await messages(deps, req, res);
+      return json(res, 404, errorBody("not_found", `No route for ${req.method} ${path}`));
+    } catch (error) {
+      // Every failure ends the response: a thrown error must never leave a socket hanging.
+      if (res.headersSent) {
+        res.destroy();
+      } else if (error instanceof HttpError) {
+        json(res, error.status, errorBody(error.type, error.message), error.headers);
+      } else {
+        console.error("unexpected error:", error);
+        json(res, 500, errorBody("api_error", "internal error"));
       }
     }
-    if (path === "/v1/messages") {
-      // Lands on Tuesday and Wednesday: auth, limits, budgets, routing, streaming.
-      return json(res, 501, { type: "error", error: { type: "not_implemented", message: "/v1/messages isn't built yet" } });
-    }
-    return json(res, 404, { type: "error", error: { type: "not_found", message: `No route for ${req.method} ${path}` } });
   });
 }

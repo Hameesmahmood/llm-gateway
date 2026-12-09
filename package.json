@@ -11,7 +11,9 @@
   "scripts": {
     "start": "node src/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mock": "node mock/main.ts",
+    "create-key": "node tools/create-key.ts"
   },
   "dependencies": {
     "redis": "^6.4.0"

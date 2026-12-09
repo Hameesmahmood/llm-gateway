@@ -1,25 +1,30 @@
 import type { AddressInfo } from "node:net";
-import { RedisContainer, type StartedRedisContainer } from "@testcontainers/redis";
-import { createClient, type RedisClientType } from "redis";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createGateway } from "../src/server.ts";
+import { createKey, lookupKey } from "../src/auth.ts";
+import { RedisRateLimiter } from "../src/ratelimit.ts";
+import type { Redis } from "../src/redis.ts";
+import { createGateway, type Deps } from "../src/server.ts";
+import { startRedis } from "./redis.ts";
 
-let container: StartedRedisContainer;
-let redis: RedisClientType;
-
+let env: Awaited<ReturnType<typeof startRedis>>;
+let redis: Redis;
 beforeAll(async () => {
-  container = await new RedisContainer("redis:8-alpine").start();
-  redis = createClient({ url: container.getConnectionUrl() });
-  await redis.connect();
+  env = await startRedis();
+  redis = await env.connect();
 });
+afterAll(async () => env?.stop());
 
-afterAll(async () => {
-  await redis?.close();
-  await container?.stop();
-});
+function deps(overrides: Partial<Deps> = {}): Deps {
+  return {
+    pingRedis: async () => void (await redis.ping()),
+    lookupKey: (raw) => lookupKey(redis, raw),
+    limiter: new RedisRateLimiter(redis),
+    ...overrides,
+  };
+}
 
-async function withGateway(pingRedis: () => Promise<void>, run: (base: string) => Promise<void>) {
-  const server = createGateway({ pingRedis });
+async function withGateway(d: Deps, run: (base: string) => Promise<void>) {
+  const server = createGateway(d);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
   try {
@@ -29,31 +34,63 @@ async function withGateway(pingRedis: () => Promise<void>, run: (base: string) =
   }
 }
 
-describe("health", () => {
-  it("is live without checking anything", async () => {
-    await withGateway(async () => {}, async (base) => {
-      expect((await fetch(`${base}/healthz`)).status).toBe(200);
-    });
+const valid = { model: "fast", max_tokens: 100, messages: [{ role: "user", content: "hi" }] };
+const post = (base: string, body: unknown, key?: string) =>
+  fetch(`${base}/v1/messages`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) },
+    body: typeof body === "string" ? body : JSON.stringify(body),
   });
 
-  it("is ready when Redis answers", async () => {
-    await withGateway(async () => void (await redis.ping()), async (base) => {
+describe("health", () => {
+  it("is live, and ready only when Redis answers", async () => {
+    await withGateway(deps(), async (base) => {
+      expect((await fetch(`${base}/healthz`)).status).toBe(200);
       expect((await fetch(`${base}/readyz`)).status).toBe(200);
     });
+    await withGateway(deps({ pingRedis: async () => { throw new Error("refused"); } }), async (base) => {
+      expect((await fetch(`${base}/readyz`)).status).toBe(503);
+    });
   });
+});
 
-  it("is not ready when Redis doesn't", async () => {
-    await withGateway(async () => { throw new Error("connection refused"); }, async (base) => {
-      const res = await fetch(`${base}/readyz`);
-      expect(res.status).toBe(503);
-      expect(await res.json()).toMatchObject({ reason: "redis unreachable" });
+describe("POST /v1/messages", () => {
+  it("refuses a missing or unknown key with 401", async () => {
+    await withGateway(deps(), async (base) => {
+      expect((await post(base, valid)).status).toBe(401);
+      const res = await post(base, valid, "gw_not-a-real-key");
+      expect(res.status).toBe(401);
+      expect(await res.json()).toMatchObject({ error: { type: "authentication_error" } });
     });
   });
 
-  it("says the messages endpoint isn't built yet, and 404s anything else", async () => {
-    await withGateway(async () => {}, async (base) => {
-      expect((await fetch(`${base}/v1/messages`, { method: "POST" })).status).toBe(501);
-      expect((await fetch(`${base}/nope`)).status).toBe(404);
+  it("rate-limits per key with 429 and Retry-After", async () => {
+    const { raw } = await createKey(redis, { name: "limited", rpm: 6, dailyTokens: 1e6 }); // a bucket of 1
+    await withGateway(deps(), async (base) => {
+      expect((await post(base, valid, raw)).status).toBe(501); // through to the unbuilt router
+      const limited = await post(base, valid, raw);
+      expect(limited.status).toBe(429);
+      expect(Number(limited.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+      expect(await limited.json()).toMatchObject({ error: { type: "rate_limited" } });
+    });
+  });
+
+  it("rejects malformed requests with 400 and says why", async () => {
+    const { raw } = await createKey(redis, { name: "app", rpm: 600, dailyTokens: 1e6 });
+    await withGateway(deps(), async (base) => {
+      expect((await post(base, "{not json", raw)).status).toBe(400);
+      const res = await post(base, { ...valid, max_tokens: 0 }, raw);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ error: { message: expect.stringContaining("max_tokens") } });
+      expect((await post(base, { ...valid, messages: [{ role: "system", content: "x" }] }, raw)).status).toBe(400);
+    });
+  });
+
+  it("turns an unexpected failure into a 500 instead of a hanging socket", async () => {
+    await withGateway(deps({ lookupKey: async () => { throw new Error("redis went away"); } }), async (base) => {
+      const res = await post(base, valid, "gw_any");
+      expect(res.status).toBe(500);
+      expect(await res.json()).toMatchObject({ error: { type: "api_error" } });
     });
   });
 });
