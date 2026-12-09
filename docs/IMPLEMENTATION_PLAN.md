@@ -71,6 +71,41 @@ budgets hold when twenty streams start at once.
    would trip together, at the cost of a Redis round trip on every attempt and a shared failure point. A
    per-instance breaker trips a little later on each instance and keeps working if Redis is slow.
 
+## Decisions for the request path (settled before writing it)
+
+- **Budget refusals say why.** `exhausted` (today's spending leaves no room): 429 with `Retry-After`
+  until UTC midnight. `busy` (it would fit once in-flight reservations settle): 429 with a short
+  `Retry-After` (2 seconds); these are the false refusals reservation causes. `too_large` (the request
+  alone needs more than the whole daily budget): 400, since retrying can't help.
+- **Each attempt reserves its own budget.** A request that falls back can be billed by two providers:
+  a non-streamed attempt that generated in full before its connection dropped, or a slow one abandoned
+  at the deadline, has already been billed when the fallback starts. So every attempt, the first and
+  each fallback, reserves its own input estimate plus `max_tokens` before it starts; if a fallback's
+  reservation doesn't fit, the fallback is refused and the request fails cleanly. The concurrency
+  experiment checks spent ≤ limit with fallback in play.
+- **An abandoned attempt is charged its full reservation.** After a timeout, a dropped stream or a
+  client disconnect, no usage arrives, so the gateway can't see what the provider billed. Charging what
+  it received plus the input estimate would undercount; charging the full reservation never does. The
+  experiment compares the gateway's ledger with what the mock actually billed (its `/stats`): the
+  overcharge is the price of never undercounting, and the received-plus-estimate rule's undercount is
+  shown beside it.
+- **Timeouts, set against the mock's timings.** The mock's first token takes 80 to 250 ms and normal
+  chunks come every 15 to 40 ms; a slow generation sends a chunk every 400 ms, up to about 40 chunks.
+  - **First token: 1 second.** Well above the normal range, so only hangs and outages trip it.
+  - **Idle: 2 seconds between chunks.** Above the slow gap, so slow streams aren't failed for silence.
+  - **Overall deadline: 8 seconds.** A slow generation needs up to about 16 seconds, so the deadline
+    cuts it off. Expected: a slow *streamed* request fails after its first byte (unrescuable, ended with
+    an `error` event); a slow *non-streamed* request is abandoned and falls back, and it's the one
+    source of wasted spend.
+  - **Client disconnect:** the upstream request is aborted, then the attempt is settled.
+- **Build order:** the non-streamed path end to end first (route, attempt with timeouts, fallback,
+  breaker, settle), then streaming.
+- **The workload asks for `max_tokens: 256`.** The mock answers with 20 to 200 tokens, so a reservation
+  overstates actual output by roughly 1.3 to 13 times; false refusals scale with that ratio, and it's
+  stated with the results.
+- **One run-start time** is shared by the load generator and every mock, so the outage window lands where
+  the timeline says it does.
+
 ## The mock provider
 
 A separate HTTP server speaking the same wire format, so faults travel over a real network connection.

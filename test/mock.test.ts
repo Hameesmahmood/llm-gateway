@@ -59,6 +59,13 @@ describe("over HTTP", () => {
     expect(mock.records.get("ok-1")).toMatchObject({ completed: true, inputTokensBilled: body.usage.input_tokens, outputTokensBilled: body.usage.output_tokens });
   });
 
+  it("answers a malformed body with 400 and keeps serving", async () => {
+    const mock = await start(base);
+    const bad = await fetch(mock.url, { method: "POST", body: "{nope" });
+    expect(bad.status).toBe(400);
+    expect((await call(mock.url, "after-bad")).status).toBe(200);
+  });
+
   it("fails fast in a fast outage and hangs in a hanging one", async () => {
     const fast = await start({ ...base, faults: { outage: { fromMs: 0, toMs: 1e12, mode: "fast" } } });
     expect((await call(fast.url, "o1")).status).toBe(503);

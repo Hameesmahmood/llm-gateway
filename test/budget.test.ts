@@ -22,7 +22,8 @@ describe("reserve, then settle", () => {
     const results = await Promise.all(
       Array.from({ length: 200 }, (_, i) => budgets.reserve(key, 10_000, 1_000, 60_000, `r${i}`)),
     );
-    expect(results.filter(Boolean)).toHaveLength(10);
+    expect(results.filter((r) => r.ok)).toHaveLength(10);
+    expect(results.filter((r) => !r.ok && r.reason === "busy")).toHaveLength(190);
     expect(await budgets.state(key)).toEqual({ spent: 0, reserved: 10_000 });
   });
 
@@ -30,7 +31,7 @@ describe("reserve, then settle", () => {
     const budgets = new Budgets(redis);
     const key = freshKey();
     const r = await budgets.reserve(key, 10_000, 4_000, 60_000, "a");
-    expect(await budgets.settle(r!, 1_200)).toBe("settled");
+    expect(await budgets.settle(r.ok ? r.reservation : null!, 1_200)).toBe("settled");
     expect(await budgets.state(key)).toEqual({ spent: 1_200, reserved: 0 });
   });
 
@@ -38,8 +39,9 @@ describe("reserve, then settle", () => {
     const budgets = new Budgets(redis);
     const key = freshKey();
     const r = await budgets.reserve(key, 10_000, 4_000, 60_000, "a");
-    expect(await budgets.settle(r!, 500)).toBe("settled");
-    expect(await budgets.settle(r!, 500)).toBe("already_settled");
+    const reservation = r.ok ? r.reservation : null!;
+    expect(await budgets.settle(reservation, 500)).toBe("settled");
+    expect(await budgets.settle(reservation, 500)).toBe("already_settled");
     expect((await budgets.state(key)).spent).toBe(500);
   });
 
@@ -47,13 +49,13 @@ describe("reserve, then settle", () => {
     const budgets = new Budgets(redis);
     const key = freshKey();
     const leaked = await budgets.reserve(key, 5_000, 5_000, 200, "crashed");
-    expect(leaked).not.toBeNull();
-    expect(await budgets.reserve(key, 5_000, 1_000, 60_000, "blocked")).toBeNull();
+    expect(leaked.ok).toBe(true);
+    expect(await budgets.reserve(key, 5_000, 1_000, 60_000, "blocked")).toEqual({ ok: false, reason: "busy" });
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(await budgets.state(key)).toEqual({ spent: 0, reserved: 0 });
-    expect(await budgets.reserve(key, 5_000, 1_000, 60_000, "now fits")).not.toBeNull();
+    expect((await budgets.reserve(key, 5_000, 1_000, 60_000, "now fits")).ok).toBe(true);
     // The gateway that "crashed" comes back and settles: charged, nothing refunded twice.
-    expect(await budgets.settle(leaked!, 300)).toBe("expired");
+    expect(await budgets.settle(leaked.ok ? leaked.reservation : null!, 300)).toBe("expired");
     expect(await budgets.state(key)).toEqual({ spent: 300, reserved: 1_000 });
   });
 
@@ -63,9 +65,19 @@ describe("reserve, then settle", () => {
     const key = freshKey();
     const r = await budgets.reserve(key, 10_000, 2_000, 60_000, "late");
     day = "2026-12-10";
-    await budgets.settle(r!, 700);
+    await budgets.settle(r.ok ? r.reservation : null!, 700);
     expect(await budgets.state(key, "2026-12-09")).toEqual({ spent: 700, reserved: 0 });
     expect(await budgets.state(key, "2026-12-10")).toEqual({ spent: 0, reserved: 0 });
+  });
+
+  it("says why it refused: spent for today, busy with in-flight reservations, or too large ever to fit", async () => {
+    const budgets = new Budgets(redis);
+    const key = freshKey();
+    expect(await budgets.reserve(key, 1_000, 1_500, 60_000, "huge")).toEqual({ ok: false, reason: "too_large" });
+    const held = await budgets.reserve(key, 1_000, 800, 60_000, "held");
+    expect(await budgets.reserve(key, 1_000, 300, 60_000, "waits")).toEqual({ ok: false, reason: "busy" });
+    await budgets.settle(held.ok ? held.reservation : null!, 800);
+    expect(await budgets.reserve(key, 1_000, 300, 60_000, "late")).toEqual({ ok: false, reason: "exhausted" });
   });
 
   it("gives the time to the next UTC midnight for Retry-After", () => {

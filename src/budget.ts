@@ -25,6 +25,17 @@ export interface Reservation {
 
 export type Settlement = "settled" | "already_settled" | "expired";
 
+/**
+ * Why a reservation was refused. Each needs a different answer:
+ * exhausted: today's spending leaves no room; retry after midnight.
+ * busy: it would fit once in-flight reservations settle; retry shortly. (These are the false refusals
+ *   reservation causes, and they're measured.)
+ * too_large: the request alone needs more than the whole daily budget; it can never fit (a 400).
+ */
+export type Refusal = "exhausted" | "busy" | "too_large";
+
+export type ReserveResult = { ok: true; reservation: Reservation } | { ok: false; reason: Refusal };
+
 export interface BudgetState {
   spent: number;
   reserved: number;
@@ -58,13 +69,16 @@ if #expired > 0 then redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', now) end
 
 const TOUCH = `for i = 1, 5 do redis.call('PEXPIRE', KEYS[i], ${DAY_KEY_TTL_MS}) end`;
 
-// ARGV: limit, amount, reservation id, ttl in ms. Returns {reserved 1/0, spent, reserved total}.
+// ARGV: limit, amount, reservation id, ttl in ms.
+// Returns {1, spent, reserved} when reserved, or {0, reason} with reason 1 exhausted, 2 busy, 3 too large.
 const RESERVE = `
 ${RELEASE_EXPIRED}
 local limit, amount, rid, ttl = tonumber(ARGV[1]), tonumber(ARGV[2]), ARGV[3], tonumber(ARGV[4])
 local spent = tonumber(redis.call('GET', KEYS[1])) or 0
 local reserved = tonumber(redis.call('GET', KEYS[4])) or 0
-if spent + reserved + amount > limit then return {0, spent, reserved} end
+if amount > limit then return {0, 3} end
+if spent + amount > limit then return {0, 1} end
+if spent + reserved + amount > limit then return {0, 2} end
 redis.call('ZADD', KEYS[2], now + ttl, rid)
 redis.call('HSET', KEYS[3], rid, amount)
 redis.call('INCRBY', KEYS[4], amount)
@@ -106,11 +120,12 @@ export class Budgets {
     this.today = today;
   }
 
-  /** Sets `amount` tokens aside for one call, or returns null if it doesn't fit today's budget. */
-  async reserve(keyId: string, limit: number, amount: number, ttlMs: number, id: string): Promise<Reservation | null> {
+  /** Sets `amount` tokens aside for one call, or says why it can't. */
+  async reserve(keyId: string, limit: number, amount: number, ttlMs: number, id: string): Promise<ReserveResult> {
     const day = this.today();
-    const [ok] = (await runScript(this.redis, RESERVE, keys(keyId, day), [limit, amount, id, ttlMs])) as number[];
-    return ok === 1 ? { keyId, day, id, amount } : null;
+    const [ok, reason] = (await runScript(this.redis, RESERVE, keys(keyId, day), [limit, amount, id, ttlMs])) as number[];
+    if (ok === 1) return { ok: true, reservation: { keyId, day, id, amount } };
+    return { ok: false, reason: reason === 3 ? "too_large" : reason === 1 ? "exhausted" : "busy" };
   }
 
   /** Charges what the call used and releases the rest. Safe to call twice: the second does nothing. */

@@ -65,8 +65,10 @@ function uniforms(seed: string, name: string, requestId: string): number[] {
 
 const lerp = ([min, max]: [number, number], u: number) => min + (max - min) * u;
 
+/** The mock's own count, by words, deliberately not the gateway's formula, so the gateway's estimate is
+ * really an estimate and settlement has something to correct. */
 export function inputTokens(messages: { content: string }[]): number {
-  return messages.reduce((sum, m) => sum + Math.ceil(m.content.length / 4) + 4, 0);
+  return messages.reduce((sum, m) => sum + Math.ceil(m.content.split(/\s+/).filter(Boolean).length * 1.3) + 3, 0);
 }
 
 /** What happens to one request: decided before it's handled, and the same in every run with this seed. */
@@ -114,6 +116,16 @@ export function createMockProvider(options: MockOptions): { server: Server; reco
   const tokensPerChunk = options.tokensPerChunk ?? 5;
 
   const server = createServer(async (req, res) => {
+    try {
+      await handle(req, res);
+    } catch (error) {
+      // One bad request must never take the mock down mid-experiment.
+      if (res.headersSent) res.destroy();
+      else send(res, 400, { type: "error", error: { type: "invalid_request_error", message: String(error) } });
+    }
+  });
+
+  async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const path = (req.url ?? "/").split("?")[0];
     if (req.method === "GET" && path === "/stats") {
       return send(res, 200, Object.fromEntries(records));
@@ -186,6 +198,6 @@ export function createMockProvider(options: MockOptions): { server: Server; reco
     } else {
       send(res, 200, { id, type: "message", model: options.name, content: [{ type: "text", text: words.join(" ") }], stop_reason: "end_turn", usage });
     }
-  });
+  }
   return { server, records };
 }
