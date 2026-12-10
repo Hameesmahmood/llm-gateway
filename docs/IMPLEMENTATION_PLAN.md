@@ -89,15 +89,43 @@ budgets hold when twenty streams start at once.
   experiment compares the gateway's ledger with what the mock actually billed (its `/stats`): the
   overcharge is the price of never undercounting, and the received-plus-estimate rule's undercount is
   shown beside it.
-- **Timeouts, set against the mock's timings.** The mock's first token takes 80 to 250 ms and normal
-  chunks come every 15 to 40 ms; a slow generation sends a chunk every 400 ms, up to about 40 chunks.
-  - **First token: 1 second.** Well above the normal range, so only hangs and outages trip it.
+- **The gateway always streams upstream,** and assembles a full response for non-streaming clients. So the
+  first-token timeout means the same thing for every request, and the rule for fallback is one line:
+  **an attempt can be rescued while nothing has reached the client.** That makes a boundary worth
+  reporting: the same upstream fault is rescued for a non-streaming client (the gateway is still
+  buffering) and not for a streaming one. Rescue rates are reported by client mode.
+- **Timeouts, set against the mock's timings** (first token 80 to 250 ms; normal chunks every 15 to 40
+  ms; slow generation one chunk every 400 ms, 5 tokens a chunk, 20 to 199 tokens):
+  - **First token: 1 second.** Only hangs and outages trip it.
   - **Idle: 2 seconds between chunks.** Above the slow gap, so slow streams aren't failed for silence.
-  - **Overall deadline: 8 seconds.** A slow generation needs up to about 16 seconds, so the deadline
-    cuts it off. Expected: a slow *streamed* request fails after its first byte (unrescuable, ended with
-    an `error` event); a slow *non-streamed* request is abandoned and falls back, and it's the one
-    source of wasted spend.
+  - **Attempt limit: 6 seconds, only until the response commits** (its first byte reaches the client).
+    It exists to leave time for a fallback; after the commit there's no fallback left, so it no longer
+    applies. Non-streaming clients never commit before the end, so for them it always applies. Each
+    attempt is capped at the smaller of the attempt limit and the time left before the deadline.
+  - **Overall deadline: 15 seconds.** Replaces the 8 seconds first planned, before any run: 8 left no
+    time to fall back after a slow attempt was cut off.
   - **Client disconnect:** the upstream request is aborted, then the attempt is settled.
+  - **Expected, from the mock's distribution:** a slow *non-streamed* request is cut off at 6 seconds
+    if it needs more than about 70 tokens (about 72% of slow ones), then falls back; these are the main
+    source of wasted spend. A slow *stream* commits at its first token and only fails if it runs past 15
+    seconds, which needs more than about 184 tokens (about 8% of slow ones); most slow streams finish
+    late but succeed. Upstream drops after one chunk bill only the input and that chunk.
+- **What trips the breaker:** connection errors, 5xx, every timeout, mid-stream drops, and a provider's
+  429. A 429 counts because a provider that's throttling the gateway should get fewer requests, and the
+  open period stands in for honouring its `Retry-After`. A client disconnect never counts: it says
+  nothing about the provider. **Half-open:** exactly one probe at a time; requests arriving while it's in
+  flight skip straight to the fallback.
+- **Settlement, per attempt:** 0 for an error status or a failed connection (nothing was generated);
+  the full reservation for a timeout, a drop or a client disconnect (the provider may have billed, and
+  the gateway can't see how much); the reported usage on success, from `message_delta`. A stream that
+  ends without usage counts as abandoned. Each reservation lives for the deadline plus 5 seconds.
+- **A fallback refused by the budget:** the client gets the budget's answer (429 with `exhausted` or
+  `busy`), with a message saying the first attempt failed, since retrying later might succeed.
+- **Every limit and switch is configurable:** timeouts and breaker settings (tests run with limits of
+  100 to 200 ms), and the experiment switches (fallback on or off, breaker on or off, limiter in Redis
+  or in memory, budget reserve-then-settle or check-then-charge), so all 18 runs use the same code.
+- **Breaker state changes are recorded** with timestamps on the run's clock, at a debug endpoint the
+  experiment reads.
 - **Build order:** the non-streamed path end to end first (route, attempt with timeouts, fallback,
   breaker, settle), then streaming.
 - **The workload asks for `max_tokens: 256`.** The mock answers with 20 to 200 tokens, so a reservation
