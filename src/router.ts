@@ -1,0 +1,175 @@
+// Routing a request through its alias's provider chain: one attempt per provider, in order, inside the
+// request's deadline, with a budget reservation around each attempt and the breaker consulted first.
+//
+// Fall back on connection errors, 5xx, timeouts, a provider's 429, a dropped stream or an open breaker,
+// and only while nothing has reached the client: after a streaming client's first byte, a failure ends
+// the stream with an error event. Never fall back on a provider's 4xx: the request itself is wrong.
+//
+// Settlement per attempt: 0 for an error status or a failed connection (nothing was generated); the full
+// reservation for a timeout, a drop or a client disconnect (the provider may have billed, and the gateway
+// can't see how much); the reported usage on success.
+import { randomUUID } from "node:crypto";
+import type { ServerResponse } from "node:http";
+import type { ApiKey } from "./auth.ts";
+import type { Breakers } from "./breaker.ts";
+import { type Budgets, type CheckThenCharge, type Refusal, secondsUntilReset } from "./budget.ts";
+import type { Config } from "./config.ts";
+import type { MessagesRequest } from "./request.ts";
+import { formatEvent } from "./sse.ts";
+import { estimateInputTokens } from "./tokens.ts";
+import { type AttemptResult, attempt, type Failure } from "./upstream.ts";
+
+export interface RouterDeps {
+  config: Config;
+  breakers: Breakers;
+  budgets: Budgets;
+  checkThenCharge: CheckThenCharge;
+}
+
+export interface RequestContext {
+  requestId: string;
+  scheduledAt: string;
+  clientGone: AbortSignal;
+}
+
+const RESERVATION_MARGIN_MS = 5000;
+const BUSY_RETRY_SECONDS = 2;
+
+function sendJson(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
+  res.writeHead(status, { "content-type": "application/json", ...headers });
+  res.end(JSON.stringify(body));
+}
+
+function errorBody(type: string, message: string) {
+  return { type: "error", error: { type, message } };
+}
+
+function refuse(res: ServerResponse, reason: Refusal, firstFailed: boolean, headers: Record<string, string>) {
+  const note = firstFailed ? "the first attempt failed, and " : "";
+  if (reason === "too_large") {
+    return sendJson(res, 400, errorBody("invalid_request_error", `${note}max_tokens plus the input is more than the whole daily budget`), headers);
+  }
+  const retry = reason === "exhausted" ? secondsUntilReset() : BUSY_RETRY_SECONDS;
+  const type = reason === "exhausted" ? "budget_exhausted" : "budget_busy";
+  const why = reason === "exhausted" ? "today's token budget is spent" : "the budget is held by requests in flight";
+  return sendJson(res, 429, errorBody(type, `${note}${why}`), { ...headers, "retry-after": String(retry) });
+}
+
+/** Whether another provider might succeed where this attempt failed. */
+function retryable(failure: Failure): boolean {
+  if (failure.kind === "status") return failure.retryable;
+  return failure.kind !== "client_gone";
+}
+
+function describe(failure: Failure): string {
+  switch (failure.kind) {
+    case "status": return `provider returned ${failure.status}`;
+    case "connect": return "couldn't connect to the provider";
+    case "timeout": return `timed out (${failure.which.replace("_", " ")})`;
+    case "dropped": return "the provider's stream ended early";
+    case "client_gone": return "the client disconnected";
+  }
+}
+
+export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequest, ctx: RequestContext, res: ServerResponse): Promise<void> {
+  const { config } = deps;
+  const chain = config.aliases[request.model];
+  if (!chain) {
+    return sendJson(res, 400, errorBody("invalid_request_error", `unknown model alias ${request.model}; known: ${Object.keys(config.aliases).join(", ")}`));
+  }
+  const deadlineAt = Date.now() + config.timeouts.deadlineMs;
+  const amount = estimateInputTokens(request.messages) + request.max_tokens;
+  const providers = config.fallback ? chain : chain.slice(0, 1);
+  let attempts = 0;
+  let lastFailure: Failure | null = null;
+  const headers = () => ({ "x-request-id": ctx.requestId, "x-gateway-attempts": String(attempts) });
+
+  for (const provider of providers) {
+    if (Date.now() >= deadlineAt) break;
+    const breaker = deps.breakers.for(provider);
+    if (config.breakerEnabled && !breaker.tryAcquire()) continue; // open, or its probe is in flight
+
+    // Budget: every attempt reserves its own input estimate plus max_tokens, so a request billed by two
+    // providers can't pass the limit.
+    let settle: (used: number) => Promise<unknown>;
+    if (config.budgetMode === "reserve") {
+      const reserved = await deps.budgets.reserve(key.id, key.dailyTokens, amount, config.timeouts.deadlineMs + RESERVATION_MARGIN_MS, `${ctx.requestId}:${attempts}`);
+      if (!reserved.ok) {
+        if (config.breakerEnabled) breaker.release();
+        return refuse(res, reserved.reason, attempts > 0, headers());
+      }
+      settle = (used) => deps.budgets.settle(reserved.reservation, used);
+    } else {
+      // The switched-off version: check now, charge later. Concurrent requests all pass the check.
+      if (!(await deps.checkThenCharge.check(key.id, key.dailyTokens, amount))) {
+        if (config.breakerEnabled) breaker.release();
+        return refuse(res, "exhausted", attempts > 0, headers());
+      }
+      settle = (used) => deps.checkThenCharge.charge(key.id, used);
+    }
+
+    attempts++;
+    let opened = false;
+    const result: AttemptResult = await attempt({
+      url: config.providers[provider] ?? "",
+      body: { model: provider, max_tokens: request.max_tokens, messages: request.messages, temperature: request.temperature },
+      headers: { "x-request-id": `${ctx.requestId}`, "x-scheduled-at": ctx.scheduledAt },
+      firstTokenMs: config.timeouts.firstTokenMs,
+      idleMs: config.timeouts.idleMs,
+      attemptMs: config.timeouts.attemptMs,
+      deadlineAt,
+      clientGone: ctx.clientGone,
+      forward: request.stream
+        ? (raw) => {
+            if (!opened) {
+              opened = true;
+              res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", "x-gateway-provider": provider, ...headers() });
+            }
+            res.write(raw);
+          }
+        : undefined,
+    });
+
+    if (result.ok) {
+      await settle(result.usage.input_tokens + result.usage.output_tokens);
+      if (config.breakerEnabled) breaker.recordSuccess();
+      if (request.stream) return void res.end();
+      return sendJson(res, 200, {
+        id: `msg_${ctx.requestId}`,
+        type: "message",
+        model: request.model,
+        content: [{ type: "text", text: result.text }],
+        stop_reason: "end_turn",
+        usage: result.usage,
+      }, { "x-gateway-provider": provider, ...headers() });
+    }
+
+    const failure = result.failure;
+    lastFailure = failure;
+    const nothingGenerated = failure.kind === "status" || failure.kind === "connect";
+    await settle(nothingGenerated ? 0 : amount);
+    if (config.breakerEnabled) {
+      if (failure.kind === "client_gone" || (failure.kind === "status" && !failure.retryable)) breaker.release();
+      else breaker.recordFailure();
+    }
+    if (failure.kind === "client_gone") return void res.destroy();
+    if (result.committed) {
+      // The client already has part of this provider's answer: no fallback, end the stream cleanly.
+      res.write(formatEvent("error", errorBody("upstream_error", describe(failure))));
+      return void res.end();
+    }
+    if (!retryable(failure)) {
+      return sendJson(res, failure.kind === "status" ? failure.status : 502, errorBody("upstream_error", describe(failure)), headers());
+    }
+  }
+
+  if (Date.now() >= deadlineAt || (lastFailure?.kind === "timeout" && lastFailure.which === "deadline")) {
+    return sendJson(res, 504, errorBody("timeout", "the request ran out of time"), headers());
+  }
+  const why = lastFailure ? describe(lastFailure) : "every provider's circuit breaker is open";
+  return sendJson(res, 503, errorBody("overloaded", `no provider could answer: ${why}`), { ...headers(), "retry-after": "1" });
+}
+
+export function newRequestId(): string {
+  return randomUUID();
+}

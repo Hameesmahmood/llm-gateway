@@ -1,0 +1,251 @@
+// End to end: the gateway against real mock providers over HTTP, with Redis in Testcontainers and the
+// timeouts shrunk so a hang costs 150 ms, not a second.
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { createMockProvider, type MockOptions } from "../mock/provider.ts";
+import { createKey, lookupKey } from "../src/auth.ts";
+import { Breakers } from "../src/breaker.ts";
+import { Budgets, CheckThenCharge } from "../src/budget.ts";
+import { loadConfig } from "../src/config.ts";
+import { RedisRateLimiter } from "../src/ratelimit.ts";
+import type { Redis } from "../src/redis.ts";
+import { createGateway } from "../src/server.ts";
+import { SseParser } from "../src/sse.ts";
+import { startRedis } from "./redis.ts";
+
+let env: Awaited<ReturnType<typeof startRedis>>;
+let redis: Redis;
+beforeAll(async () => {
+  env = await startRedis();
+  redis = await env.connect();
+});
+afterAll(async () => env?.stop());
+
+const servers: Server[] = [];
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map((s) => new Promise((resolve) => { s.closeAllConnections(); s.close(resolve); })));
+});
+
+async function listen(server: Server): Promise<string> {
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  servers.push(server);
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+const fastMock: Omit<MockOptions, "name"> = { seed: "t", firstTokenMs: [5, 10], chunkMs: [1, 3], slowChunkMs: 60 };
+
+async function setup(options: { primary?: Partial<MockOptions>; secondary?: Partial<MockOptions>; env?: Record<string, string>; dailyTokens?: number } = {}) {
+  const primary = createMockProvider({ ...fastMock, name: "primary", ...options.primary });
+  const secondary = createMockProvider({ ...fastMock, name: "secondary", ...options.secondary });
+  const p = await listen(primary.server);
+  const s = await listen(secondary.server);
+  const config = loadConfig({
+    PROVIDERS: `primary=${p}/v1/messages;secondary=${s}/v1/messages`,
+    ALIASES: "fast=primary,secondary",
+    TIMEOUT_FIRST_TOKEN_MS: "150",
+    TIMEOUT_IDLE_MS: "150",
+    TIMEOUT_ATTEMPT_MS: "400",
+    TIMEOUT_DEADLINE_MS: "2000",
+    BREAKER_FAILURES: "3",
+    BREAKER_OPEN_MS: "300",
+    DEBUG_ENDPOINTS: "on",
+    ...options.env,
+  });
+  const breakers = new Breakers(config.breaker.failures, config.breaker.openMs);
+  const budgets = new Budgets(redis);
+  const gateway = createGateway({
+    config,
+    breakers,
+    budgets,
+    checkThenCharge: new CheckThenCharge(redis),
+    pingRedis: async () => {},
+    lookupKey: (raw) => lookupKey(redis, raw),
+    limiter: new RedisRateLimiter(redis),
+  });
+  const base = await listen(gateway);
+  const { raw, key } = await createKey(redis, { name: "t", rpm: 6000, dailyTokens: options.dailyTokens ?? 10_000_000 });
+  let n = 0;
+  const send = (body: Record<string, unknown> = {}, id = `req-${n++}`) =>
+    fetch(`${base}/v1/messages`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${raw}`, "x-request-id": id },
+      body: JSON.stringify({ model: "fast", max_tokens: 64, messages: [{ role: "user", content: "Where is my parcel?" }], ...body }),
+    });
+  return { primary, secondary, breakers, budgets, key, base, send };
+}
+
+async function readStream(res: Response) {
+  const parser = new SseParser();
+  const events: string[] = [];
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    events.push(...parser.push(decoder.decode(value, { stream: true })).map((e) => e.event));
+  }
+  return events;
+}
+
+describe("routing a non-streamed request", () => {
+  it("answers from the primary when it's healthy", async () => {
+    const t = await setup();
+    const res = await t.send();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-gateway-provider")).toBe("primary");
+    expect(res.headers.get("x-gateway-attempts")).toBe("1");
+    const body = (await res.json()) as { content: { text: string }[]; usage: { output_tokens: number } };
+    expect(body.content[0]!.text.length).toBeGreaterThan(0);
+    expect(body.usage.output_tokens).toBeGreaterThan(0);
+  });
+
+  it("falls back when the primary fails fast", async () => {
+    const t = await setup({ primary: { faults: { error: 1 } } });
+    const res = await t.send();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-gateway-provider")).toBe("secondary");
+    expect(res.headers.get("x-gateway-attempts")).toBe("2");
+  });
+
+  it("falls back when the primary hangs, after the first-token timeout", async () => {
+    const t = await setup({ primary: { faults: { hang: 1 } } });
+    const started = Date.now();
+    const res = await t.send();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-gateway-provider")).toBe("secondary");
+    expect(Date.now() - started).toBeGreaterThanOrEqual(140);
+  });
+
+  it("rescues an upstream stream that drops, because nothing has reached the client yet", async () => {
+    const t = await setup({ primary: { faults: { dropAfterFirstChunk: 1 } } });
+    const res = await t.send();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-gateway-provider")).toBe("secondary");
+  });
+
+  it("cuts a slow attempt off at the attempt limit and falls back, wasting what it was billed", async () => {
+    // A slow generation: a chunk every 60 ms, so 64 tokens take about 800 ms, past the 400 ms attempt limit.
+    const t = await setup({ primary: { faults: { slow: 1 } } });
+    const res = await t.send({}, "slow-1");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-gateway-provider")).toBe("secondary");
+    const billed = t.primary.records.get("slow-1")!;
+    expect(billed.disconnected).toBe(true);
+    expect(billed.outputTokensBilled).toBeGreaterThan(0); // spent on an answer nobody got
+  });
+
+  it("doesn't fall back when fallback is switched off", async () => {
+    const t = await setup({ primary: { faults: { error: 1 } }, env: { FALLBACK: "off" } });
+    const res = await t.send();
+    expect(res.status).toBe(503);
+    expect(t.secondary.records.size).toBe(0);
+  });
+
+  it("answers 503 with Retry-After when every provider fails", async () => {
+    const t = await setup({ primary: { faults: { error: 1 } }, secondary: { faults: { error: 1 } } });
+    const res = await t.send();
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("1");
+  });
+});
+
+describe("the circuit breaker", () => {
+  it("opens after consecutive failures, skips the primary, then probes it once and reopens while it's still failing", async () => {
+    const t = await setup({ primary: { faults: { error: 1 } }, env: { BREAKER_OPEN_MS: "1000" } });
+    for (let i = 0; i < 3; i++) expect((await t.send()).status).toBe(200); // each falls back
+    expect(t.primary.records.size).toBe(3);
+    for (let i = 0; i < 5; i++) await t.send();
+    expect(t.primary.records.size).toBe(3); // open: the primary isn't even tried
+    await new Promise((resolve) => setTimeout(resolve, 1050));
+    await t.send(); // the half-open probe
+    expect(t.primary.records.size).toBe(4);
+    const states = (await (await fetch(`${t.base}/debug/breakers`)).json()) as { transitions: { to: string }[] };
+    expect(states.transitions.map((x) => x.to)).toEqual(["open", "half_open", "open"]);
+  });
+
+  it("closes once the probe succeeds, after an outage ends", async () => {
+    // A fast outage for the first 300 ms of the run, by scheduled time; then the primary is healthy.
+    const t = await setup({ primary: { runStartMs: Date.now(), faults: { outage: { fromMs: 0, toMs: 300, mode: "fast" } } } });
+    for (let i = 0; i < 3; i++) await t.send();
+    await new Promise((resolve) => setTimeout(resolve, 400)); // past the outage and the 300 ms open period
+    const res = await t.send();
+    expect(res.headers.get("x-gateway-provider")).toBe("primary");
+    const states = (await (await fetch(`${t.base}/debug/breakers`)).json()) as { transitions: { to: string }[] };
+    expect(states.transitions.map((x) => x.to)).toEqual(["open", "half_open", "closed"]);
+  });
+
+  it("when switched off, keeps sending every request to the failing primary", async () => {
+    const t = await setup({ primary: { faults: { error: 1 } }, env: { BREAKER: "off" } });
+    for (let i = 0; i < 8; i++) await t.send();
+    expect(t.primary.records.size).toBe(8);
+  });
+});
+
+describe("streaming", () => {
+  it("forwards the provider's events and ends with message_stop", async () => {
+    const t = await setup();
+    const res = await t.send({ stream: true });
+    expect(res.headers.get("content-type")).toBe("text/event-stream");
+    const events = await readStream(res);
+    expect(events[0]).toBe("message_start");
+    expect(events.at(-1)).toBe("message_stop");
+  });
+
+  it("can't rescue a stream that breaks after its first byte: it ends with an error event", async () => {
+    const t = await setup({ primary: { faults: { dropAfterFirstChunk: 1 } } });
+    const res = await t.send({ stream: true });
+    expect(res.headers.get("x-gateway-provider")).toBe("primary");
+    const events = await readStream(res);
+    expect(events.at(-1)).toBe("error");
+    expect(t.secondary.records.size).toBe(0);
+  });
+
+  it("aborts the upstream call when the client disconnects", async () => {
+    const t = await setup({ primary: { faults: { slow: 1 } } });
+    const controller = new AbortController();
+    const res = await t.send({ stream: true }, "leaves-1");
+    const reader = res.body!.getReader();
+    await reader.read();
+    await reader.cancel();
+    controller.abort();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(t.primary.records.get("leaves-1")?.disconnected).toBe(true);
+  });
+});
+
+describe("budgets around each attempt", () => {
+  it("charges what the provider reported on success", async () => {
+    const t = await setup();
+    const res = await t.send();
+    const body = (await res.json()) as { usage: { input_tokens: number; output_tokens: number } };
+    const state = await t.budgets.state(t.key.id);
+    expect(state).toEqual({ spent: body.usage.input_tokens + body.usage.output_tokens, reserved: 0 });
+  });
+
+  it("charges an abandoned attempt its full reservation, and nothing for a fast failure", async () => {
+    const hang = await setup({ primary: { faults: { hang: 1 } }, secondary: { faults: { hang: 1 } } });
+    expect((await hang.send()).status).toBe(503);
+    const reservation = Math.ceil("Where is my parcel?".length / 4) + 4 + 64;
+    expect((await hang.budgets.state(hang.key.id)).spent).toBe(2 * reservation);
+    const fast = await setup({ primary: { faults: { error: 1 } }, secondary: { faults: { error: 1 } } });
+    await fast.send();
+    expect((await fast.budgets.state(fast.key.id)).spent).toBe(0);
+  });
+
+  it("refuses with budget_exhausted once today's budget is spent", async () => {
+    // Each request reserves 9 + 64 = 73 tokens and uses at least 29, so a second can't fit in 100.
+    const t = await setup({ dailyTokens: 100 });
+    expect((await t.send()).status).toBe(200);
+    const refused = await t.send();
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({ error: { type: "budget_exhausted" } });
+    expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+
+  it("answers 400 when a request could never fit the daily budget", async () => {
+    const t = await setup({ dailyTokens: 50 });
+    const res = await t.send();
+    expect(res.status).toBe(400);
+  });
+});

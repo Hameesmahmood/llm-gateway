@@ -4,8 +4,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { type ApiKey, parseBearer } from "./auth.ts";
 import type { RateLimiter } from "./ratelimit.ts";
 import { MAX_BODY_BYTES, parseMessagesRequest } from "./request.ts";
+import { newRequestId, type RouterDeps, route } from "./router.ts";
 
-export interface Deps {
+export interface Deps extends RouterDeps {
   /** Resolves if Redis answers; the readiness check depends on it. */
   pingRedis: () => Promise<void>;
   lookupKey: (raw: string) => Promise<ApiKey | null>;
@@ -64,8 +65,14 @@ async function messages(deps: Deps, req: IncomingMessage, res: ServerResponse): 
   const parsed = parseMessagesRequest(await readBody(req));
   if (!parsed.ok) throw new HttpError(400, "invalid_request_error", parsed.error);
 
-  // Routing, timeouts, fallback, the breaker, budgets and streaming land on Thursday.
-  json(res, 501, errorBody("not_implemented", "routing isn't built yet"));
+  // A client that disconnects before its response is finished cancels the upstream attempt.
+  const gone = new AbortController();
+  res.on("close", () => {
+    if (!res.writableFinished) gone.abort();
+  });
+  const requestId = String(req.headers["x-request-id"] ?? newRequestId());
+  const scheduledAt = String(req.headers["x-scheduled-at"] ?? Date.now());
+  await route(deps, key, parsed.request, { requestId, scheduledAt, clientGone: gone.signal }, res);
 }
 
 export function createGateway(deps: Deps): Server {
@@ -82,6 +89,9 @@ export function createGateway(deps: Deps): Server {
         }
       }
       if (req.method === "POST" && path === "/v1/messages") return await messages(deps, req, res);
+      if (deps.config.debug && req.method === "GET" && path === "/debug/breakers") {
+        return json(res, 200, { transitions: deps.breakers.transitions });
+      }
       return json(res, 404, errorBody("not_found", `No route for ${req.method} ${path}`));
     } catch (error) {
       // Every failure ends the response: a thrown error must never leave a socket hanging.
