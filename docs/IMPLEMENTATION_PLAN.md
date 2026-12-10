@@ -124,6 +124,19 @@ budgets hold when twenty streams start at once.
 - **Every limit and switch is configurable:** timeouts and breaker settings (tests run with limits of
   100 to 200 ms), and the experiment switches (fallback on or off, breaker on or off, limiter in Redis
   or in memory, budget reserve-then-settle or check-then-charge), so all 18 runs use the same code.
+- **Reservation ids are the gateway's own** (a fresh UUID per attempt), never the client's
+  `x-request-id`: a client reusing an id would settle against an already-settled reservation and get the
+  call free. The client's id is kept only for tracing and is forwarded to the provider. (Found in review
+  on Thursday; the paired experiment reuses request ids by design, so it would have recorded no spend.)
+- **Breaker outcomes carry a generation.** Each attempt's ticket is stamped with the breaker's
+  generation, which changes on every state change, and outcomes from an older generation are ignored.
+  Without it, slow requests that started before the breaker opened close it again as they succeed, with
+  no probe, and the breaker flaps through the outage. (Also found in review on Thursday.)
+- **For every experiment run:** the cache off (except the cache-savings run, since repeated prompts at
+  temperature 0 would otherwise never reach the providers), fresh mock processes (their billing records
+  are keyed by request id, and paired runs reuse ids), a fresh API key, and the config, commit, seed and
+  run start time recorded with the results. The load generator and runner are built first on Friday, and
+  the timeline runs start in the background while the cache and degradation are built.
 - **Breaker state changes are recorded** with timestamps on the run's clock, at a debug endpoint the
   experiment reads.
 - **Build order:** the non-streamed path end to end first (route, attempt with timeouts, fallback,

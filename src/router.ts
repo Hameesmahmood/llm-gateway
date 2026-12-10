@@ -87,22 +87,25 @@ export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequ
   for (const provider of providers) {
     if (Date.now() >= deadlineAt) break;
     const breaker = deps.breakers.for(provider);
-    if (config.breakerEnabled && !breaker.tryAcquire()) continue; // open, or its probe is in flight
+    const ticket = config.breakerEnabled ? breaker.tryAcquire() : null;
+    if (config.breakerEnabled && !ticket) continue; // open, or its probe is in flight
 
     // Budget: every attempt reserves its own input estimate plus max_tokens, so a request billed by two
     // providers can't pass the limit.
     let settle: (used: number) => Promise<unknown>;
     if (config.budgetMode === "reserve") {
-      const reserved = await deps.budgets.reserve(key.id, key.dailyTokens, amount, config.timeouts.deadlineMs + RESERVATION_MARGIN_MS, `${ctx.requestId}:${attempts}`);
+      // The reservation id is the gateway's own, never the client's x-request-id: a client reusing an id
+      // would otherwise settle against an already-settled reservation and get the call free.
+      const reserved = await deps.budgets.reserve(key.id, key.dailyTokens, amount, config.timeouts.deadlineMs + RESERVATION_MARGIN_MS, randomUUID());
       if (!reserved.ok) {
-        if (config.breakerEnabled) breaker.release();
+        if (ticket) breaker.release(ticket);
         return refuse(res, reserved.reason, attempts > 0, headers());
       }
       settle = (used) => deps.budgets.settle(reserved.reservation, used);
     } else {
       // The switched-off version: check now, charge later. Concurrent requests all pass the check.
       if (!(await deps.checkThenCharge.check(key.id, key.dailyTokens, amount))) {
-        if (config.breakerEnabled) breaker.release();
+        if (ticket) breaker.release(ticket);
         return refuse(res, "exhausted", attempts > 0, headers());
       }
       settle = (used) => deps.checkThenCharge.charge(key.id, used);
@@ -132,7 +135,7 @@ export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequ
 
     if (result.ok) {
       await settle(result.usage.input_tokens + result.usage.output_tokens);
-      if (config.breakerEnabled) breaker.recordSuccess();
+      if (ticket) breaker.recordSuccess(ticket);
       if (request.stream) return void res.end();
       return sendJson(res, 200, {
         id: `msg_${ctx.requestId}`,
@@ -148,9 +151,9 @@ export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequ
     lastFailure = failure;
     const nothingGenerated = failure.kind === "status" || failure.kind === "connect";
     await settle(nothingGenerated ? 0 : amount);
-    if (config.breakerEnabled) {
-      if (failure.kind === "client_gone" || (failure.kind === "status" && !failure.retryable)) breaker.release();
-      else breaker.recordFailure();
+    if (ticket) {
+      if (failure.kind === "client_gone" || (failure.kind === "status" && !failure.retryable)) breaker.release(ticket);
+      else breaker.recordFailure(ticket);
     }
     if (failure.kind === "client_gone") return void res.destroy();
     if (result.committed) {

@@ -6,6 +6,11 @@
 // for another `openMs`. Shared state in Redis would make every instance trip together, at the cost of a
 // Redis round trip on every attempt and a shared point of failure; per instance, each trips a little
 // later and keeps working if Redis is slow.
+//
+// Every attempt holds a ticket stamped with the breaker's generation, which changes on every state
+// change. An outcome from an older generation is ignored: a slow request that started while the breaker
+// was closed and succeeds after it opened must not close it again without a probe, and a stale failure
+// or disconnect mustn't reopen it or free the probe's slot.
 
 export type BreakerState = "closed" | "open" | "half_open";
 
@@ -16,6 +21,11 @@ export interface Transition {
   at: number;
 }
 
+export interface Ticket {
+  generation: number;
+  probe: boolean;
+}
+
 export class CircuitBreaker {
   readonly provider: string;
   private readonly threshold: number;
@@ -23,6 +33,7 @@ export class CircuitBreaker {
   private readonly now: () => number;
   private readonly onTransition: (t: Transition) => void;
   private state: BreakerState = "closed";
+  private generation = 0;
   private consecutiveFailures = 0;
   private openedAt = 0;
   private probeInFlight = false;
@@ -43,42 +54,42 @@ export class CircuitBreaker {
     if (to === this.state) return;
     this.onTransition({ provider: this.provider, from: this.state, to, at: this.now() });
     this.state = to;
-  }
-
-  /** Whether this request may try the provider. A true from an open breaker makes it the probe. */
-  tryAcquire(): boolean {
-    if (this.state === "closed") return true;
-    if (this.state === "open" && this.now() - this.openedAt >= this.openMs) this.move("half_open");
-    if (this.state === "half_open" && !this.probeInFlight) {
-      this.probeInFlight = true;
-      return true;
-    }
-    return false;
-  }
-
-  recordSuccess(): void {
+    this.generation++;
     this.consecutiveFailures = 0;
     this.probeInFlight = false;
-    this.move("closed");
+    if (to === "open") this.openedAt = this.now();
   }
 
-  recordFailure(): void {
-    if (this.state === "half_open") {
-      this.probeInFlight = false;
-      this.openedAt = this.now();
-      this.move("open");
-      return;
+  private stale(ticket: Ticket): boolean {
+    return ticket.generation !== this.generation;
+  }
+
+  /** A ticket if this request may try the provider (the probe, when half-open), or null if it must skip. */
+  tryAcquire(): Ticket | null {
+    if (this.state === "open" && this.now() - this.openedAt >= this.openMs) this.move("half_open");
+    if (this.state === "closed") return { generation: this.generation, probe: false };
+    if (this.state === "half_open" && !this.probeInFlight) {
+      this.probeInFlight = true;
+      return { generation: this.generation, probe: true };
     }
-    this.consecutiveFailures++;
-    if (this.state === "closed" && this.consecutiveFailures >= this.threshold) {
-      this.openedAt = this.now();
-      this.move("open");
-    }
+    return null;
+  }
+
+  recordSuccess(ticket: Ticket): void {
+    if (this.stale(ticket)) return;
+    if (this.state === "half_open") this.move("closed");
+    else this.consecutiveFailures = 0;
+  }
+
+  recordFailure(ticket: Ticket): void {
+    if (this.stale(ticket)) return;
+    if (this.state === "half_open") this.move("open");
+    else if (++this.consecutiveFailures >= this.threshold) this.move("open");
   }
 
   /** An attempt that ended without saying anything about the provider (the client went away). */
-  release(): void {
-    this.probeInFlight = false;
+  release(ticket: Ticket): void {
+    if (!this.stale(ticket) && ticket.probe) this.probeInFlight = false;
   }
 }
 

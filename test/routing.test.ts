@@ -233,6 +233,14 @@ describe("budgets around each attempt", () => {
     expect((await fast.budgets.state(fast.key.id)).spent).toBe(0);
   });
 
+  it("charges every call, even when a client reuses its x-request-id", async () => {
+    const t = await setup();
+    const first = (await (await t.send({}, "same-id")).json()) as { usage: { input_tokens: number; output_tokens: number } };
+    const second = (await (await t.send({}, "same-id")).json()) as { usage: { input_tokens: number; output_tokens: number } };
+    const used = (u: { input_tokens: number; output_tokens: number }) => u.input_tokens + u.output_tokens;
+    expect(await t.budgets.state(t.key.id)).toEqual({ spent: used(first.usage) + used(second.usage), reserved: 0 });
+  });
+
   it("refuses with budget_exhausted once today's budget is spent", async () => {
     // Each request reserves 9 + 64 = 73 tokens and uses at least 29, so a second can't fit in 100.
     const t = await setup({ dailyTokens: 100 });

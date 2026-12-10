@@ -104,7 +104,8 @@ export async function attempt(options: AttemptOptions): Promise<AttemptResult> {
         const { done, value } = await reader.read();
         if (done) break;
         for (const event of parser.push(decoder.decode(value, { stream: true }))) {
-          if (!started) {
+          const first = !started;
+          if (first) {
             started = true;
             disarm("first_token");
           }
@@ -114,6 +115,9 @@ export async function attempt(options: AttemptOptions): Promise<AttemptResult> {
           else if (event.event === "content_block_delta") text += data.delta?.text ?? "";
           else if (event.event === "message_delta" && data.usage) usage = { input_tokens: input, ...data.usage };
           else if (event.event === "error") {
+            // Before anything was generated it's like an error status; after, tokens may have been billed,
+            // so it's settled as abandoned.
+            if (!first) return failed({ kind: "dropped" });
             return failed({ kind: "status", status: 502, retryable: true, message: data.error?.message ?? "provider error" });
           }
           if (options.forward) {
