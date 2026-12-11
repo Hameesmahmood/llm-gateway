@@ -1,0 +1,5867 @@
+{
+  "invalid": [
+    {
+      "kind": "drain",
+      "name": "reserve",
+      "file": "results/drain/reserve.2.json.gz",
+      "valid": false,
+      "problems": [
+        "send lag p99 18.5 ms: the generator fell behind"
+      ],
+      "commit": "4fcbc7404031ac0fdf1de5d7c51aabf6bb9adcef",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T13:15:22.977Z",
+      "budgetMode": "reserve",
+      "limit": 20000,
+      "spent": 19798,
+      "ok": 161,
+      "busy": 27,
+      "exhausted": 212
+    },
+    {
+      "kind": "drain",
+      "name": "check-then-charge",
+      "file": "results/drain/check-then-charge.2.json.gz",
+      "valid": false,
+      "problems": [
+        "send lag p99 43.0 ms: the generator fell behind"
+      ],
+      "commit": "4fcbc7404031ac0fdf1de5d7c51aabf6bb9adcef",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T13:15:22.977Z",
+      "budgetMode": "check-then-charge",
+      "limit": 20000,
+      "spent": 20658,
+      "ok": 169,
+      "busy": 0,
+      "exhausted": 231
+    }
+  ],
+  "superseded": [
+    {
+      "kind": "drain",
+      "name": "reserve",
+      "valid": true,
+      "problems": [],
+      "rawKept": false
+    },
+    {
+      "kind": "drain",
+      "name": "check-then-charge",
+      "valid": false,
+      "problems": [
+        "send lag p99 27.0 ms: the generator fell behind"
+      ],
+      "rawKept": false
+    },
+    {
+      "kind": "overhead",
+      "name": "run",
+      "valid": true,
+      "problems": [],
+      "rawKept": false
+    },
+    {
+      "kind": "drain",
+      "name": "reserve",
+      "valid": true,
+      "problems": [],
+      "rawKept": false
+    },
+    {
+      "kind": "drain",
+      "name": "check-then-charge",
+      "valid": false,
+      "problems": [
+        "send lag p99 13.4 ms: the generator fell behind"
+      ],
+      "rawKept": false
+    },
+    {
+      "kind": "drain",
+      "name": "reserve",
+      "valid": false,
+      "problems": [
+        "send lag p99 17.6 ms: the generator fell behind"
+      ],
+      "rawKept": false
+    },
+    {
+      "kind": "drain",
+      "name": "check-then-charge",
+      "valid": false,
+      "problems": [
+        "send lag p99 16.9 ms: the generator fell behind"
+      ],
+      "rawKept": false
+    },
+    {
+      "kind": "drain",
+      "name": "reserve",
+      "valid": false,
+      "problems": [
+        "send lag p99 15.1 ms: the generator fell behind"
+      ],
+      "rawKept": true
+    },
+    {
+      "kind": "drain",
+      "name": "check-then-charge",
+      "valid": false,
+      "problems": [
+        "send lag p99 5.5 ms: the generator fell behind"
+      ],
+      "rawKept": true
+    }
+  ],
+  "timeline": [
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "runs": 3,
+      "phases": [
+        {
+          "phase": "before",
+          "requests": 1200,
+          "success": 0.977,
+          "successBySeed": [
+            0.97,
+            0.99,
+            0.97
+          ],
+          "streamSuccess": 0.97,
+          "jsonSuccess": 0.983,
+          "ttftP50": 181.7,
+          "ttftP95": 254.6,
+          "jsonP50": 775.6,
+          "jsonP95": 1757.2
+        },
+        {
+          "phase": "outage, first 2 s",
+          "requests": 120,
+          "success": 0.917,
+          "successBySeed": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "streamSuccess": 0.923,
+          "jsonSuccess": 0.909,
+          "ttftP50": 169,
+          "ttftP95": 256.1,
+          "jsonP50": 919.4,
+          "jsonP95": 1652.3
+        },
+        {
+          "phase": "outage, rest",
+          "requests": 1680,
+          "success": 0.894,
+          "successBySeed": [
+            0.9,
+            0.891,
+            0.891
+          ],
+          "streamSuccess": 0.919,
+          "jsonSuccess": 0.869,
+          "ttftP50": 173.9,
+          "ttftP95": 252.2,
+          "jsonP50": 793.8,
+          "jsonP95": 1523.7
+        },
+        {
+          "phase": "after, first 7 s",
+          "requests": 420,
+          "success": 0.969,
+          "successBySeed": [
+            0.979,
+            0.964,
+            0.964
+          ],
+          "streamSuccess": 0.956,
+          "jsonSuccess": 0.982,
+          "ttftP50": 182.9,
+          "ttftP95": 254.5,
+          "jsonP50": 789.4,
+          "jsonP95": 6222.3
+        },
+        {
+          "phase": "after, rest",
+          "requests": 1380,
+          "success": 0.981,
+          "successBySeed": [
+            0.98,
+            0.985,
+            0.978
+          ],
+          "streamSuccess": 0.974,
+          "jsonSuccess": 0.987,
+          "ttftP50": 172.5,
+          "ttftP95": 250.9,
+          "jsonP50": 820.2,
+          "jsonP95": 1832.1
+        }
+      ],
+      "perRun": [
+        {
+          "seed": "seed-1",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 0,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 212448,
+          "wasted": 4229,
+          "wastedShare": 0.02,
+          "charged": 242554,
+          "overcharge": 30106,
+          "receivedRuleCharge": 215478,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 126,
+          "abandonedBilled": 4229,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              8
+            ],
+            [
+              "stream:overloaded",
+              1
+            ],
+            [
+              "stream:upstream_error",
+              15
+            ]
+          ]
+        },
+        {
+          "seed": "seed-2",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 0,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 214453,
+          "wasted": 4816,
+          "wastedShare": 0.022,
+          "charged": 242866,
+          "overcharge": 28413,
+          "receivedRuleCharge": 217737,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 122,
+          "abandonedBilled": 4816,
+          "failuresOutside": [
+            [
+              "stream:upstream_error",
+              10
+            ],
+            [
+              "json:overloaded",
+              6
+            ]
+          ]
+        },
+        {
+          "seed": "seed-3",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 0,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 215646,
+          "wasted": 5985,
+          "wastedShare": 0.028,
+          "charged": 251614,
+          "overcharge": 35968,
+          "receivedRuleCharge": 219823,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 154,
+          "abandonedBilled": 5985,
+          "failuresOutside": [
+            [
+              "stream:upstream_error",
+              17
+            ],
+            [
+              "json:overloaded",
+              9
+            ],
+            [
+              "stream:overloaded",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "runs": 3,
+      "phases": [
+        {
+          "phase": "before",
+          "requests": 1200,
+          "success": 0.977,
+          "successBySeed": [
+            0.97,
+            0.99,
+            0.97
+          ],
+          "streamSuccess": 0.97,
+          "jsonSuccess": 0.983,
+          "ttftP50": 181,
+          "ttftP95": 254.6,
+          "jsonP50": 778.6,
+          "jsonP95": 1765.1
+        },
+        {
+          "phase": "outage, first 2 s",
+          "requests": 120,
+          "success": 0.917,
+          "successBySeed": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "streamSuccess": 0.923,
+          "jsonSuccess": 0.909,
+          "ttftP50": 163.9,
+          "ttftP95": 254.6,
+          "jsonP50": 902.6,
+          "jsonP95": 1654.9
+        },
+        {
+          "phase": "outage, rest",
+          "requests": 1680,
+          "success": 0.894,
+          "successBySeed": [
+            0.9,
+            0.891,
+            0.891
+          ],
+          "streamSuccess": 0.919,
+          "jsonSuccess": 0.869,
+          "ttftP50": 170.9,
+          "ttftP95": 250.7,
+          "jsonP50": 789.2,
+          "jsonP95": 1526.3
+        },
+        {
+          "phase": "after, first 7 s",
+          "requests": 420,
+          "success": 0.962,
+          "successBySeed": [
+            0.971,
+            0.957,
+            0.957
+          ],
+          "streamSuccess": 0.956,
+          "jsonSuccess": 0.968,
+          "ttftP50": 175.7,
+          "ttftP95": 255.3,
+          "jsonP50": 755.7,
+          "jsonP95": 5420.4
+        },
+        {
+          "phase": "after, rest",
+          "requests": 1380,
+          "success": 0.981,
+          "successBySeed": [
+            0.98,
+            0.985,
+            0.978
+          ],
+          "streamSuccess": 0.974,
+          "jsonSuccess": 0.987,
+          "ttftP50": 172.9,
+          "ttftP95": 250.7,
+          "jsonP50": 821.9,
+          "jsonP95": 1834.6
+        }
+      ],
+      "perRun": [
+        {
+          "seed": "seed-1",
+          "primaryAttemptsInside": 26,
+          "primaryTimeoutsInside": 0,
+          "openedAtS": 30.968,
+          "closedAfterOutageS": 1.47,
+          "probes": 6,
+          "transitions": [
+            "open@30.968",
+            "half_open@36.015",
+            "open@36.02",
+            "half_open@41.063",
+            "open@41.068",
+            "half_open@46.113",
+            "open@46.117",
+            "half_open@51.164",
+            "open@51.169",
+            "half_open@56.213",
+            "open@56.217",
+            "half_open@61.263",
+            "closed@61.466"
+          ],
+          "billed": 211346,
+          "wasted": 4280,
+          "wastedShare": 0.02,
+          "charged": 241128,
+          "overcharge": 29782,
+          "receivedRuleCharge": 214422,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 125,
+          "abandonedBilled": 4280,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              9
+            ],
+            [
+              "stream:overloaded",
+              2
+            ],
+            [
+              "stream:upstream_error",
+              14
+            ]
+          ]
+        },
+        {
+          "seed": "seed-2",
+          "primaryAttemptsInside": 31,
+          "primaryTimeoutsInside": 0,
+          "openedAtS": 31.159,
+          "closedAfterOutageS": 1.55,
+          "probes": 6,
+          "transitions": [
+            "open@31.159",
+            "half_open@36.205",
+            "open@36.21",
+            "half_open@41.256",
+            "open@41.261",
+            "half_open@46.305",
+            "open@46.31",
+            "half_open@51.355",
+            "open@51.36",
+            "half_open@56.405",
+            "open@56.409",
+            "half_open@61.455",
+            "closed@61.551"
+          ],
+          "billed": 214830,
+          "wasted": 4549,
+          "wastedShare": 0.021,
+          "charged": 242691,
+          "overcharge": 27861,
+          "receivedRuleCharge": 217940,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 119,
+          "abandonedBilled": 4549,
+          "failuresOutside": [
+            [
+              "stream:upstream_error",
+              9
+            ],
+            [
+              "json:overloaded",
+              7
+            ],
+            [
+              "stream:overloaded",
+              1
+            ]
+          ]
+        },
+        {
+          "seed": "seed-3",
+          "primaryAttemptsInside": 26,
+          "primaryTimeoutsInside": 0,
+          "openedAtS": 30.949,
+          "closedAfterOutageS": 1.49,
+          "probes": 6,
+          "transitions": [
+            "open@30.949",
+            "half_open@35.997",
+            "open@36.002",
+            "half_open@41.046",
+            "open@41.051",
+            "half_open@46.096",
+            "open@46.101",
+            "half_open@51.145",
+            "open@51.15",
+            "half_open@56.196",
+            "open@56.201",
+            "half_open@61.245",
+            "closed@61.486"
+          ],
+          "billed": 215425,
+          "wasted": 5877,
+          "wastedShare": 0.027,
+          "charged": 251228,
+          "overcharge": 35803,
+          "receivedRuleCharge": 219555,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 153,
+          "abandonedBilled": 5877,
+          "failuresOutside": [
+            [
+              "stream:upstream_error",
+              16
+            ],
+            [
+              "json:overloaded",
+              10
+            ],
+            [
+              "stream:overloaded",
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "runs": 3,
+      "phases": [
+        {
+          "phase": "before",
+          "requests": 1200,
+          "success": 0.898,
+          "successBySeed": [
+            0.893,
+            0.91,
+            0.89
+          ],
+          "streamSuccess": 0.919,
+          "jsonSuccess": 0.876,
+          "ttftP50": 179.4,
+          "ttftP95": 251,
+          "jsonP50": 747.4,
+          "jsonP95": 1454
+        },
+        {
+          "phase": "outage, first 2 s",
+          "requests": 120,
+          "success": 0,
+          "successBySeed": [
+            0,
+            0,
+            0
+          ],
+          "streamSuccess": 0,
+          "jsonSuccess": 0,
+          "ttftP50": null,
+          "ttftP95": null,
+          "jsonP50": null,
+          "jsonP95": null
+        },
+        {
+          "phase": "outage, rest",
+          "requests": 1680,
+          "success": 0,
+          "successBySeed": [
+            0,
+            0,
+            0
+          ],
+          "streamSuccess": 0,
+          "jsonSuccess": 0,
+          "ttftP50": null,
+          "ttftP95": null,
+          "jsonP50": null,
+          "jsonP95": null
+        },
+        {
+          "phase": "after, first 7 s",
+          "requests": 420,
+          "success": 0.876,
+          "successBySeed": [
+            0.864,
+            0.893,
+            0.871
+          ],
+          "streamSuccess": 0.882,
+          "jsonSuccess": 0.871,
+          "ttftP50": 178.4,
+          "ttftP95": 251.5,
+          "jsonP50": 735.2,
+          "jsonP95": 1583.7
+        },
+        {
+          "phase": "after, rest",
+          "requests": 1380,
+          "success": 0.914,
+          "successBySeed": [
+            0.926,
+            0.93,
+            0.887
+          ],
+          "streamSuccess": 0.944,
+          "jsonSuccess": 0.887,
+          "ttftP50": 171.7,
+          "ttftP95": 247.7,
+          "jsonP50": 795.6,
+          "jsonP95": 1414.1
+        }
+      ],
+      "perRun": [
+        {
+          "seed": "seed-1",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 0,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 135159,
+          "wasted": 2612,
+          "wastedShare": 0.019,
+          "charged": 154075,
+          "overcharge": 18916,
+          "receivedRuleCharge": 137094,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 79,
+          "abandonedBilled": 2612,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              57
+            ],
+            [
+              "stream:overloaded",
+              25
+            ],
+            [
+              "stream:upstream_error",
+              14
+            ]
+          ]
+        },
+        {
+          "seed": "seed-2",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 0,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 134925,
+          "wasted": 2655,
+          "wastedShare": 0.02,
+          "charged": 149976,
+          "overcharge": 15051,
+          "receivedRuleCharge": 136778,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 65,
+          "abandonedBilled": 2655,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              55
+            ],
+            [
+              "stream:overloaded",
+              18
+            ],
+            [
+              "stream:upstream_error",
+              10
+            ]
+          ]
+        },
+        {
+          "seed": "seed-3",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 0,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 133247,
+          "wasted": 3253,
+          "wastedShare": 0.024,
+          "charged": 155607,
+          "overcharge": 22360,
+          "receivedRuleCharge": 135653,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 94,
+          "abandonedBilled": 3253,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              72
+            ],
+            [
+              "stream:upstream_error",
+              16
+            ],
+            [
+              "stream:overloaded",
+              26
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "runs": 3,
+      "phases": [
+        {
+          "phase": "before",
+          "requests": 1200,
+          "success": 0.977,
+          "successBySeed": [
+            0.97,
+            0.99,
+            0.97
+          ],
+          "streamSuccess": 0.97,
+          "jsonSuccess": 0.983,
+          "ttftP50": 181,
+          "ttftP95": 255.3,
+          "jsonP50": 778.4,
+          "jsonP95": 1760.3
+        },
+        {
+          "phase": "outage, first 2 s",
+          "requests": 120,
+          "success": 0.917,
+          "successBySeed": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "streamSuccess": 0.923,
+          "jsonSuccess": 0.909,
+          "ttftP50": 1168.5,
+          "ttftP95": 1256.9,
+          "jsonP50": 1906.9,
+          "jsonP95": 2657.3
+        },
+        {
+          "phase": "outage, rest",
+          "requests": 1680,
+          "success": 0.893,
+          "successBySeed": [
+            0.9,
+            0.889,
+            0.891
+          ],
+          "streamSuccess": 0.918,
+          "jsonSuccess": 0.869,
+          "ttftP50": 1174.4,
+          "ttftP95": 1252.5,
+          "jsonP50": 1796.4,
+          "jsonP95": 2519.6
+        },
+        {
+          "phase": "after, first 7 s",
+          "requests": 420,
+          "success": 0.969,
+          "successBySeed": [
+            0.979,
+            0.964,
+            0.964
+          ],
+          "streamSuccess": 0.956,
+          "jsonSuccess": 0.982,
+          "ttftP50": 183.3,
+          "ttftP95": 254.6,
+          "jsonP50": 788.1,
+          "jsonP95": 6224.8
+        },
+        {
+          "phase": "after, rest",
+          "requests": 1380,
+          "success": 0.981,
+          "successBySeed": [
+            0.98,
+            0.985,
+            0.978
+          ],
+          "streamSuccess": 0.974,
+          "jsonSuccess": 0.987,
+          "ttftP50": 173.1,
+          "ttftP95": 250.9,
+          "jsonP50": 822.6,
+          "jsonP95": 1835.7
+        }
+      ],
+      "perRun": [
+        {
+          "seed": "seed-1",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 600,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 212436,
+          "wasted": 4217,
+          "wastedShare": 0.02,
+          "charged": 405934,
+          "overcharge": 193498,
+          "receivedRuleCharge": 225237,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 726,
+          "abandonedBilled": 4217,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              8
+            ],
+            [
+              "stream:overloaded",
+              1
+            ],
+            [
+              "stream:upstream_error",
+              15
+            ]
+          ]
+        },
+        {
+          "seed": "seed-2",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 600,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 214447,
+          "wasted": 5005,
+          "wastedShare": 0.023,
+          "charged": 406323,
+          "overcharge": 191876,
+          "receivedRuleCharge": 227640,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 723,
+          "abandonedBilled": 5005,
+          "failuresOutside": [
+            [
+              "stream:upstream_error",
+              10
+            ],
+            [
+              "json:overloaded",
+              6
+            ]
+          ]
+        },
+        {
+          "seed": "seed-3",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 600,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 215615,
+          "wasted": 5954,
+          "wastedShare": 0.028,
+          "charged": 414994,
+          "overcharge": 199379,
+          "receivedRuleCharge": 229550,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 754,
+          "abandonedBilled": 5954,
+          "failuresOutside": [
+            [
+              "stream:upstream_error",
+              17
+            ],
+            [
+              "json:overloaded",
+              9
+            ],
+            [
+              "stream:overloaded",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "runs": 3,
+      "phases": [
+        {
+          "phase": "before",
+          "requests": 1200,
+          "success": 0.977,
+          "successBySeed": [
+            0.97,
+            0.99,
+            0.97
+          ],
+          "streamSuccess": 0.97,
+          "jsonSuccess": 0.983,
+          "ttftP50": 181.6,
+          "ttftP95": 254.5,
+          "jsonP50": 777.1,
+          "jsonP95": 1758.3
+        },
+        {
+          "phase": "outage, first 2 s",
+          "requests": 120,
+          "success": 0.917,
+          "successBySeed": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "streamSuccess": 0.923,
+          "jsonSuccess": 0.909,
+          "ttftP50": 1127.5,
+          "ttftP95": 1254.4,
+          "jsonP50": 1556.1,
+          "jsonP95": 2481.8
+        },
+        {
+          "phase": "outage, rest",
+          "requests": 1680,
+          "success": 0.894,
+          "successBySeed": [
+            0.9,
+            0.891,
+            0.891
+          ],
+          "streamSuccess": 0.919,
+          "jsonSuccess": 0.869,
+          "ttftP50": 170.2,
+          "ttftP95": 252.1,
+          "jsonP50": 796.3,
+          "jsonP95": 1541.3
+        },
+        {
+          "phase": "after, first 7 s",
+          "requests": 420,
+          "success": 0.957,
+          "successBySeed": [
+            0.95,
+            0.964,
+            0.957
+          ],
+          "streamSuccess": 0.941,
+          "jsonSuccess": 0.972,
+          "ttftP50": 168.6,
+          "ttftP95": 254.1,
+          "jsonP50": 764.1,
+          "jsonP95": 1937.7
+        },
+        {
+          "phase": "after, rest",
+          "requests": 1380,
+          "success": 0.981,
+          "successBySeed": [
+            0.98,
+            0.985,
+            0.978
+          ],
+          "streamSuccess": 0.974,
+          "jsonSuccess": 0.987,
+          "ttftP50": 172.7,
+          "ttftP95": 250.8,
+          "jsonP50": 821.3,
+          "jsonP95": 1834.1
+        }
+      ],
+      "perRun": [
+        {
+          "seed": "seed-1",
+          "primaryAttemptsInside": 30,
+          "primaryTimeoutsInside": 30,
+          "openedAtS": 31.147,
+          "closedAfterOutageS": 5.54,
+          "probes": 6,
+          "transitions": [
+            "open@31.147",
+            "half_open@36.188",
+            "open@37.202",
+            "half_open@42.238",
+            "open@43.241",
+            "half_open@48.288",
+            "open@49.291",
+            "half_open@54.337",
+            "open@55.34",
+            "half_open@60.388",
+            "open@60.393",
+            "half_open@65.438",
+            "closed@65.536"
+          ],
+          "billed": 211319,
+          "wasted": 3905,
+          "wastedShare": 0.018,
+          "charged": 247999,
+          "overcharge": 36680,
+          "receivedRuleCharge": 214621,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 149,
+          "abandonedBilled": 3905,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              10
+            ],
+            [
+              "stream:overloaded",
+              4
+            ],
+            [
+              "stream:upstream_error",
+              14
+            ]
+          ]
+        },
+        {
+          "seed": "seed-2",
+          "primaryAttemptsInside": 30,
+          "primaryTimeoutsInside": 30,
+          "openedAtS": 31.205,
+          "closedAfterOutageS": 0.67,
+          "probes": 5,
+          "transitions": [
+            "open@31.205",
+            "half_open@36.252",
+            "open@37.255",
+            "half_open@42.301",
+            "open@43.305",
+            "half_open@48.353",
+            "open@49.357",
+            "half_open@54.402",
+            "open@55.406",
+            "half_open@60.453",
+            "closed@60.673"
+          ],
+          "billed": 214761,
+          "wasted": 4708,
+          "wastedShare": 0.022,
+          "charged": 250897,
+          "overcharge": 36136,
+          "receivedRuleCharge": 218462,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 150,
+          "abandonedBilled": 4708,
+          "failuresOutside": [
+            [
+              "stream:upstream_error",
+              9
+            ],
+            [
+              "json:overloaded",
+              6
+            ],
+            [
+              "stream:overloaded",
+              1
+            ]
+          ]
+        },
+        {
+          "seed": "seed-3",
+          "primaryAttemptsInside": 30,
+          "primaryTimeoutsInside": 30,
+          "openedAtS": 31.078,
+          "closedAfterOutageS": 0.55,
+          "probes": 5,
+          "transitions": [
+            "open@31.078",
+            "half_open@36.124",
+            "open@37.127",
+            "half_open@42.177",
+            "open@43.18",
+            "half_open@48.224",
+            "open@49.228",
+            "half_open@54.275",
+            "open@55.279",
+            "half_open@60.324",
+            "closed@60.549"
+          ],
+          "billed": 215358,
+          "wasted": 5896,
+          "wastedShare": 0.027,
+          "charged": 259303,
+          "overcharge": 43945,
+          "receivedRuleCharge": 219958,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 183,
+          "abandonedBilled": 5896,
+          "failuresOutside": [
+            [
+              "stream:upstream_error",
+              17
+            ],
+            [
+              "json:overloaded",
+              9
+            ],
+            [
+              "stream:overloaded",
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "runs": 3,
+      "phases": [
+        {
+          "phase": "before",
+          "requests": 1200,
+          "success": 0.898,
+          "successBySeed": [
+            0.893,
+            0.91,
+            0.89
+          ],
+          "streamSuccess": 0.919,
+          "jsonSuccess": 0.876,
+          "ttftP50": 180.7,
+          "ttftP95": 251.6,
+          "jsonP50": 751.9,
+          "jsonP95": 1445.3
+        },
+        {
+          "phase": "outage, first 2 s",
+          "requests": 120,
+          "success": 0,
+          "successBySeed": [
+            0,
+            0,
+            0
+          ],
+          "streamSuccess": 0,
+          "jsonSuccess": 0,
+          "ttftP50": null,
+          "ttftP95": null,
+          "jsonP50": null,
+          "jsonP95": null
+        },
+        {
+          "phase": "outage, rest",
+          "requests": 1680,
+          "success": 0,
+          "successBySeed": [
+            0,
+            0,
+            0
+          ],
+          "streamSuccess": 0,
+          "jsonSuccess": 0,
+          "ttftP50": null,
+          "ttftP95": null,
+          "jsonP50": null,
+          "jsonP95": null
+        },
+        {
+          "phase": "after, first 7 s",
+          "requests": 420,
+          "success": 0.876,
+          "successBySeed": [
+            0.864,
+            0.893,
+            0.871
+          ],
+          "streamSuccess": 0.882,
+          "jsonSuccess": 0.871,
+          "ttftP50": 178.1,
+          "ttftP95": 252.6,
+          "jsonP50": 740.9,
+          "jsonP95": 1570.8
+        },
+        {
+          "phase": "after, rest",
+          "requests": 1380,
+          "success": 0.914,
+          "successBySeed": [
+            0.926,
+            0.93,
+            0.887
+          ],
+          "streamSuccess": 0.944,
+          "jsonSuccess": 0.887,
+          "ttftP50": 171.6,
+          "ttftP95": 248,
+          "jsonP50": 790.2,
+          "jsonP95": 1412.9
+        }
+      ],
+      "perRun": [
+        {
+          "seed": "seed-1",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 600,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 135159,
+          "wasted": 2612,
+          "wastedShare": 0.019,
+          "charged": 317455,
+          "overcharge": 182296,
+          "receivedRuleCharge": 146874,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 679,
+          "abandonedBilled": 2612,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              57
+            ],
+            [
+              "stream:overloaded",
+              25
+            ],
+            [
+              "stream:upstream_error",
+              14
+            ]
+          ]
+        },
+        {
+          "seed": "seed-2",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 600,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 134925,
+          "wasted": 2655,
+          "wastedShare": 0.02,
+          "charged": 313356,
+          "overcharge": 178431,
+          "receivedRuleCharge": 146558,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 665,
+          "abandonedBilled": 2655,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              55
+            ],
+            [
+              "stream:overloaded",
+              18
+            ],
+            [
+              "stream:upstream_error",
+              10
+            ]
+          ]
+        },
+        {
+          "seed": "seed-3",
+          "primaryAttemptsInside": 600,
+          "primaryTimeoutsInside": 600,
+          "openedAtS": null,
+          "closedAfterOutageS": null,
+          "probes": 0,
+          "transitions": [],
+          "billed": 133247,
+          "wasted": 3253,
+          "wastedShare": 0.024,
+          "charged": 318987,
+          "overcharge": 185740,
+          "receivedRuleCharge": 145433,
+          "receivedRuleUndercount": 0,
+          "receivedRuleUndercountedAttempts": 0,
+          "abandonedAttempts": 694,
+          "abandonedBilled": 3253,
+          "failuresOutside": [
+            [
+              "json:overloaded",
+              72
+            ],
+            [
+              "stream:upstream_error",
+              16
+            ],
+            [
+              "stream:overloaded",
+              26
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "perSecond": [
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 0,
+      "success": 0.983,
+      "ttftP50": 169.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 1,
+      "success": 0.967,
+      "ttftP50": 174.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 2,
+      "success": 0.983,
+      "ttftP50": 181.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 3,
+      "success": 0.983,
+      "ttftP50": 166.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 4,
+      "success": 1,
+      "ttftP50": 187.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 5,
+      "success": 0.967,
+      "ttftP50": 172.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 6,
+      "success": 0.983,
+      "ttftP50": 168,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 7,
+      "success": 0.983,
+      "ttftP50": 178.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 8,
+      "success": 0.983,
+      "ttftP50": 176.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 9,
+      "success": 0.983,
+      "ttftP50": 130.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 10,
+      "success": 0.983,
+      "ttftP50": 179.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 11,
+      "success": 1,
+      "ttftP50": 180.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 12,
+      "success": 1,
+      "ttftP50": 162.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 13,
+      "success": 0.983,
+      "ttftP50": 173.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 14,
+      "success": 0.983,
+      "ttftP50": 191,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 15,
+      "success": 0.967,
+      "ttftP50": 201.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 16,
+      "success": 0.967,
+      "ttftP50": 195.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 17,
+      "success": 0.983,
+      "ttftP50": 159.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 18,
+      "success": 0.967,
+      "ttftP50": 190.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 19,
+      "success": 0.95,
+      "ttftP50": 158.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 20,
+      "success": 0.933,
+      "ttftP50": 170.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 21,
+      "success": 0.967,
+      "ttftP50": 189.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 22,
+      "success": 0.983,
+      "ttftP50": 164.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 23,
+      "success": 1,
+      "ttftP50": 190.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 24,
+      "success": 0.967,
+      "ttftP50": 196.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 25,
+      "success": 0.983,
+      "ttftP50": 158.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 26,
+      "success": 0.967,
+      "ttftP50": 182.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 27,
+      "success": 0.983,
+      "ttftP50": 202.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 28,
+      "success": 0.967,
+      "ttftP50": 168.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 29,
+      "success": 1,
+      "ttftP50": 196.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 30,
+      "success": 0.883,
+      "ttftP50": 184.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 31,
+      "success": 0.95,
+      "ttftP50": 159.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 32,
+      "success": 0.9,
+      "ttftP50": 200.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 33,
+      "success": 0.917,
+      "ttftP50": 196.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 34,
+      "success": 0.95,
+      "ttftP50": 166.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 35,
+      "success": 0.9,
+      "ttftP50": 157.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 36,
+      "success": 0.933,
+      "ttftP50": 192.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 37,
+      "success": 0.883,
+      "ttftP50": 202.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 38,
+      "success": 0.833,
+      "ttftP50": 180.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 39,
+      "success": 0.85,
+      "ttftP50": 153.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 40,
+      "success": 0.85,
+      "ttftP50": 206,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 41,
+      "success": 0.883,
+      "ttftP50": 169.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 42,
+      "success": 0.933,
+      "ttftP50": 181.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 43,
+      "success": 0.933,
+      "ttftP50": 161.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 44,
+      "success": 0.933,
+      "ttftP50": 175,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 45,
+      "success": 0.933,
+      "ttftP50": 187.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 46,
+      "success": 0.917,
+      "ttftP50": 180,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 47,
+      "success": 0.85,
+      "ttftP50": 155.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 48,
+      "success": 0.883,
+      "ttftP50": 131.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 49,
+      "success": 0.933,
+      "ttftP50": 178,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 50,
+      "success": 0.933,
+      "ttftP50": 184.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 51,
+      "success": 0.9,
+      "ttftP50": 174.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 52,
+      "success": 0.933,
+      "ttftP50": 156.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 53,
+      "success": 0.817,
+      "ttftP50": 165.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 54,
+      "success": 0.85,
+      "ttftP50": 167.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 55,
+      "success": 0.867,
+      "ttftP50": 171.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 56,
+      "success": 0.867,
+      "ttftP50": 185.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 57,
+      "success": 0.917,
+      "ttftP50": 161,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 58,
+      "success": 0.933,
+      "ttftP50": 206,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 59,
+      "success": 0.8,
+      "ttftP50": 155.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 60,
+      "success": 0.983,
+      "ttftP50": 194.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 61,
+      "success": 0.933,
+      "ttftP50": 147.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 62,
+      "success": 1,
+      "ttftP50": 187.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 63,
+      "success": 0.983,
+      "ttftP50": 184.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 64,
+      "success": 0.983,
+      "ttftP50": 194.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 65,
+      "success": 0.95,
+      "ttftP50": 166.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 66,
+      "success": 0.95,
+      "ttftP50": 174.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 67,
+      "success": 0.95,
+      "ttftP50": 184,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 68,
+      "success": 0.967,
+      "ttftP50": 186.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 69,
+      "success": 0.983,
+      "ttftP50": 153,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 70,
+      "success": 0.983,
+      "ttftP50": 172.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 71,
+      "success": 0.983,
+      "ttftP50": 180.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 72,
+      "success": 1,
+      "ttftP50": 188.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 73,
+      "success": 1,
+      "ttftP50": 164.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 74,
+      "success": 1,
+      "ttftP50": 158.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 75,
+      "success": 0.967,
+      "ttftP50": 143.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 76,
+      "success": 1,
+      "ttftP50": 170.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 77,
+      "success": 0.983,
+      "ttftP50": 156.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 78,
+      "success": 1,
+      "ttftP50": 211.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 79,
+      "success": 0.967,
+      "ttftP50": 175.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 80,
+      "success": 0.933,
+      "ttftP50": 156.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 81,
+      "success": 0.983,
+      "ttftP50": 186.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 82,
+      "success": 0.983,
+      "ttftP50": 144.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 83,
+      "success": 0.983,
+      "ttftP50": 168.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 84,
+      "success": 0.983,
+      "ttftP50": 172.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 85,
+      "success": 0.983,
+      "ttftP50": 176,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 86,
+      "success": 1,
+      "ttftP50": 186.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 87,
+      "success": 0.983,
+      "ttftP50": 165,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 88,
+      "success": 0.95,
+      "ttftP50": 160,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback",
+      "second": 89,
+      "success": 1,
+      "ttftP50": 170.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 0,
+      "success": 0.983,
+      "ttftP50": 170.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 1,
+      "success": 0.967,
+      "ttftP50": 174.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 2,
+      "success": 0.983,
+      "ttftP50": 182.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 3,
+      "success": 0.983,
+      "ttftP50": 164.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 4,
+      "success": 1,
+      "ttftP50": 185.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 5,
+      "success": 0.967,
+      "ttftP50": 173.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 6,
+      "success": 0.983,
+      "ttftP50": 177.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 7,
+      "success": 0.983,
+      "ttftP50": 175.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 8,
+      "success": 0.983,
+      "ttftP50": 176.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 9,
+      "success": 0.983,
+      "ttftP50": 129.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 10,
+      "success": 0.983,
+      "ttftP50": 177.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 11,
+      "success": 1,
+      "ttftP50": 178,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 12,
+      "success": 1,
+      "ttftP50": 162.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 13,
+      "success": 0.983,
+      "ttftP50": 173.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 14,
+      "success": 0.983,
+      "ttftP50": 191.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 15,
+      "success": 0.967,
+      "ttftP50": 201.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 16,
+      "success": 0.967,
+      "ttftP50": 195.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 17,
+      "success": 0.983,
+      "ttftP50": 159.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 18,
+      "success": 0.967,
+      "ttftP50": 191.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 19,
+      "success": 0.95,
+      "ttftP50": 156.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 20,
+      "success": 0.933,
+      "ttftP50": 172.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 21,
+      "success": 0.967,
+      "ttftP50": 189.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 22,
+      "success": 0.983,
+      "ttftP50": 163.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 23,
+      "success": 1,
+      "ttftP50": 191.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 24,
+      "success": 0.967,
+      "ttftP50": 197.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 25,
+      "success": 0.983,
+      "ttftP50": 159.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 26,
+      "success": 0.967,
+      "ttftP50": 181,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 27,
+      "success": 0.983,
+      "ttftP50": 202.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 28,
+      "success": 0.967,
+      "ttftP50": 168.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 29,
+      "success": 1,
+      "ttftP50": 197,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 30,
+      "success": 0.883,
+      "ttftP50": 187.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 31,
+      "success": 0.95,
+      "ttftP50": 159.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 32,
+      "success": 0.9,
+      "ttftP50": 190.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 33,
+      "success": 0.917,
+      "ttftP50": 189.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 34,
+      "success": 0.95,
+      "ttftP50": 162.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 35,
+      "success": 0.9,
+      "ttftP50": 152.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 36,
+      "success": 0.933,
+      "ttftP50": 189.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 37,
+      "success": 0.883,
+      "ttftP50": 198.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 38,
+      "success": 0.833,
+      "ttftP50": 175.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 39,
+      "success": 0.85,
+      "ttftP50": 150.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 40,
+      "success": 0.85,
+      "ttftP50": 201.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 41,
+      "success": 0.883,
+      "ttftP50": 165.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 42,
+      "success": 0.933,
+      "ttftP50": 178.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 43,
+      "success": 0.933,
+      "ttftP50": 156.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 44,
+      "success": 0.933,
+      "ttftP50": 170.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 45,
+      "success": 0.933,
+      "ttftP50": 182.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 46,
+      "success": 0.917,
+      "ttftP50": 174.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 47,
+      "success": 0.85,
+      "ttftP50": 157.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 48,
+      "success": 0.883,
+      "ttftP50": 132.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 49,
+      "success": 0.933,
+      "ttftP50": 173,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 50,
+      "success": 0.933,
+      "ttftP50": 180.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 51,
+      "success": 0.9,
+      "ttftP50": 172.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 52,
+      "success": 0.933,
+      "ttftP50": 150.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 53,
+      "success": 0.817,
+      "ttftP50": 160.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 54,
+      "success": 0.85,
+      "ttftP50": 161.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 55,
+      "success": 0.867,
+      "ttftP50": 167.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 56,
+      "success": 0.867,
+      "ttftP50": 180,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 57,
+      "success": 0.917,
+      "ttftP50": 155.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 58,
+      "success": 0.933,
+      "ttftP50": 202.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 59,
+      "success": 0.8,
+      "ttftP50": 152.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 60,
+      "success": 0.95,
+      "ttftP50": 138.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 61,
+      "success": 0.917,
+      "ttftP50": 189.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 62,
+      "success": 1,
+      "ttftP50": 189.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 63,
+      "success": 0.983,
+      "ttftP50": 184.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 64,
+      "success": 0.983,
+      "ttftP50": 192.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 65,
+      "success": 0.95,
+      "ttftP50": 168.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 66,
+      "success": 0.95,
+      "ttftP50": 174.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 67,
+      "success": 0.95,
+      "ttftP50": 182.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 68,
+      "success": 0.967,
+      "ttftP50": 187.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 69,
+      "success": 0.983,
+      "ttftP50": 153.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 70,
+      "success": 0.983,
+      "ttftP50": 171.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 71,
+      "success": 0.983,
+      "ttftP50": 180.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 72,
+      "success": 1,
+      "ttftP50": 189.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 73,
+      "success": 1,
+      "ttftP50": 163.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 74,
+      "success": 1,
+      "ttftP50": 159.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 75,
+      "success": 0.967,
+      "ttftP50": 145,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 76,
+      "success": 1,
+      "ttftP50": 169.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 77,
+      "success": 0.983,
+      "ttftP50": 157.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 78,
+      "success": 1,
+      "ttftP50": 212.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 79,
+      "success": 0.967,
+      "ttftP50": 176.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 80,
+      "success": 0.933,
+      "ttftP50": 156.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 81,
+      "success": 0.983,
+      "ttftP50": 187.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 82,
+      "success": 0.983,
+      "ttftP50": 144.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 83,
+      "success": 0.983,
+      "ttftP50": 171.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 84,
+      "success": 0.983,
+      "ttftP50": 170.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 85,
+      "success": 0.983,
+      "ttftP50": 175.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 86,
+      "success": 1,
+      "ttftP50": 188.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 87,
+      "success": 0.983,
+      "ttftP50": 164.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 88,
+      "success": 0.95,
+      "ttftP50": 158.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "fallback-breaker",
+      "second": 89,
+      "success": 1,
+      "ttftP50": 169.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 0,
+      "success": 0.917,
+      "ttftP50": 167.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 1,
+      "success": 0.867,
+      "ttftP50": 184,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 2,
+      "success": 0.9,
+      "ttftP50": 171.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 3,
+      "success": 0.95,
+      "ttftP50": 158.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 4,
+      "success": 0.917,
+      "ttftP50": 189.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 5,
+      "success": 0.9,
+      "ttftP50": 169.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 6,
+      "success": 0.883,
+      "ttftP50": 169.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 7,
+      "success": 0.917,
+      "ttftP50": 174.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 8,
+      "success": 0.9,
+      "ttftP50": 174.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 9,
+      "success": 0.933,
+      "ttftP50": 128.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 10,
+      "success": 0.9,
+      "ttftP50": 177.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 11,
+      "success": 0.95,
+      "ttftP50": 179.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 12,
+      "success": 0.933,
+      "ttftP50": 164.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 13,
+      "success": 0.917,
+      "ttftP50": 182.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 14,
+      "success": 0.9,
+      "ttftP50": 190.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 15,
+      "success": 0.817,
+      "ttftP50": 201.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 16,
+      "success": 0.9,
+      "ttftP50": 194.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 17,
+      "success": 0.867,
+      "ttftP50": 157.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 18,
+      "success": 0.933,
+      "ttftP50": 190.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 19,
+      "success": 0.85,
+      "ttftP50": 154.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 20,
+      "success": 0.867,
+      "ttftP50": 171.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 21,
+      "success": 0.883,
+      "ttftP50": 186.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 22,
+      "success": 0.933,
+      "ttftP50": 162.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 23,
+      "success": 0.933,
+      "ttftP50": 186.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 24,
+      "success": 0.867,
+      "ttftP50": 196.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 25,
+      "success": 0.9,
+      "ttftP50": 159.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 26,
+      "success": 0.9,
+      "ttftP50": 175,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 27,
+      "success": 0.917,
+      "ttftP50": 195.6,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 28,
+      "success": 0.85,
+      "ttftP50": 169.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 29,
+      "success": 0.933,
+      "ttftP50": 196.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 30,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 31,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 32,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 33,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 34,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 35,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 36,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 37,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 38,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 39,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 40,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 41,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 42,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 43,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 44,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 45,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 46,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 47,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 48,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 49,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 50,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 51,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 52,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 53,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 54,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 55,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 56,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 57,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 58,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 59,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 60,
+      "success": 0.9,
+      "ttftP50": 194.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 61,
+      "success": 0.85,
+      "ttftP50": 149.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 62,
+      "success": 0.867,
+      "ttftP50": 189,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 63,
+      "success": 0.9,
+      "ttftP50": 184.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 64,
+      "success": 0.833,
+      "ttftP50": 186.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 65,
+      "success": 0.85,
+      "ttftP50": 168.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 66,
+      "success": 0.933,
+      "ttftP50": 175.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 67,
+      "success": 0.867,
+      "ttftP50": 182.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 68,
+      "success": 0.883,
+      "ttftP50": 187.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 69,
+      "success": 0.917,
+      "ttftP50": 153.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 70,
+      "success": 0.867,
+      "ttftP50": 173.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 71,
+      "success": 0.917,
+      "ttftP50": 179.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 72,
+      "success": 0.95,
+      "ttftP50": 189.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 73,
+      "success": 0.917,
+      "ttftP50": 156.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 74,
+      "success": 0.933,
+      "ttftP50": 158.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 75,
+      "success": 0.9,
+      "ttftP50": 148.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 76,
+      "success": 0.933,
+      "ttftP50": 170.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 77,
+      "success": 0.9,
+      "ttftP50": 156.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 78,
+      "success": 0.917,
+      "ttftP50": 214.4,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 79,
+      "success": 0.95,
+      "ttftP50": 174.2,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 80,
+      "success": 0.883,
+      "ttftP50": 143,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 81,
+      "success": 0.917,
+      "ttftP50": 191.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 82,
+      "success": 0.917,
+      "ttftP50": 143.8,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 83,
+      "success": 0.933,
+      "ttftP50": 168.1,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 84,
+      "success": 0.933,
+      "ttftP50": 180.3,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 85,
+      "success": 0.917,
+      "ttftP50": 179.5,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 86,
+      "success": 0.933,
+      "ttftP50": 187,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 87,
+      "success": 0.85,
+      "ttftP50": 163.9,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 88,
+      "success": 0.933,
+      "ttftP50": 159.7,
+      "requests": 60
+    },
+    {
+      "outage": "fast",
+      "mode": "no-fallback",
+      "second": 89,
+      "success": 0.967,
+      "ttftP50": 169.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 0,
+      "success": 0.983,
+      "ttftP50": 172.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 1,
+      "success": 0.967,
+      "ttftP50": 173.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 2,
+      "success": 0.983,
+      "ttftP50": 181.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 3,
+      "success": 0.983,
+      "ttftP50": 165.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 4,
+      "success": 1,
+      "ttftP50": 185.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 5,
+      "success": 0.967,
+      "ttftP50": 173.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 6,
+      "success": 0.983,
+      "ttftP50": 169.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 7,
+      "success": 0.983,
+      "ttftP50": 176.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 8,
+      "success": 0.983,
+      "ttftP50": 175.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 9,
+      "success": 0.983,
+      "ttftP50": 130,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 10,
+      "success": 0.983,
+      "ttftP50": 180.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 11,
+      "success": 1,
+      "ttftP50": 179,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 12,
+      "success": 1,
+      "ttftP50": 163,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 13,
+      "success": 0.983,
+      "ttftP50": 172.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 14,
+      "success": 0.983,
+      "ttftP50": 190.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 15,
+      "success": 0.967,
+      "ttftP50": 202,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 16,
+      "success": 0.967,
+      "ttftP50": 197.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 17,
+      "success": 0.983,
+      "ttftP50": 159.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 18,
+      "success": 0.967,
+      "ttftP50": 193.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 19,
+      "success": 0.95,
+      "ttftP50": 157.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 20,
+      "success": 0.933,
+      "ttftP50": 170.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 21,
+      "success": 0.967,
+      "ttftP50": 187.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 22,
+      "success": 0.983,
+      "ttftP50": 161.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 23,
+      "success": 1,
+      "ttftP50": 190.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 24,
+      "success": 0.967,
+      "ttftP50": 196.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 25,
+      "success": 0.983,
+      "ttftP50": 158.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 26,
+      "success": 0.967,
+      "ttftP50": 183.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 27,
+      "success": 0.983,
+      "ttftP50": 204,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 28,
+      "success": 0.967,
+      "ttftP50": 167.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 29,
+      "success": 1,
+      "ttftP50": 200.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 30,
+      "success": 0.883,
+      "ttftP50": 1186.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 31,
+      "success": 0.95,
+      "ttftP50": 1159.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 32,
+      "success": 0.9,
+      "ttftP50": 1194.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 33,
+      "success": 0.917,
+      "ttftP50": 1196.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 34,
+      "success": 0.95,
+      "ttftP50": 1165.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 35,
+      "success": 0.9,
+      "ttftP50": 1156.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 36,
+      "success": 0.933,
+      "ttftP50": 1195.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 37,
+      "success": 0.883,
+      "ttftP50": 1202.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 38,
+      "success": 0.833,
+      "ttftP50": 1179.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 39,
+      "success": 0.85,
+      "ttftP50": 1152.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 40,
+      "success": 0.85,
+      "ttftP50": 1204.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 41,
+      "success": 0.883,
+      "ttftP50": 1167.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 42,
+      "success": 0.933,
+      "ttftP50": 1181.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 43,
+      "success": 0.933,
+      "ttftP50": 1160.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 44,
+      "success": 0.917,
+      "ttftP50": 1177,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 45,
+      "success": 0.933,
+      "ttftP50": 1186.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 46,
+      "success": 0.917,
+      "ttftP50": 1178.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 47,
+      "success": 0.85,
+      "ttftP50": 1155.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 48,
+      "success": 0.883,
+      "ttftP50": 1130.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 49,
+      "success": 0.933,
+      "ttftP50": 1176.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 50,
+      "success": 0.933,
+      "ttftP50": 1183.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 51,
+      "success": 0.9,
+      "ttftP50": 1176.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 52,
+      "success": 0.933,
+      "ttftP50": 1154,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 53,
+      "success": 0.817,
+      "ttftP50": 1165.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 54,
+      "success": 0.85,
+      "ttftP50": 1167.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 55,
+      "success": 0.867,
+      "ttftP50": 1170.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 56,
+      "success": 0.867,
+      "ttftP50": 1185.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 57,
+      "success": 0.917,
+      "ttftP50": 1158.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 58,
+      "success": 0.933,
+      "ttftP50": 1207.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 59,
+      "success": 0.8,
+      "ttftP50": 1153.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 60,
+      "success": 0.983,
+      "ttftP50": 192.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 61,
+      "success": 0.933,
+      "ttftP50": 147.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 62,
+      "success": 1,
+      "ttftP50": 189,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 63,
+      "success": 0.983,
+      "ttftP50": 185.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 64,
+      "success": 0.983,
+      "ttftP50": 193.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 65,
+      "success": 0.95,
+      "ttftP50": 169.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 66,
+      "success": 0.95,
+      "ttftP50": 176.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 67,
+      "success": 0.95,
+      "ttftP50": 185,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 68,
+      "success": 0.967,
+      "ttftP50": 187.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 69,
+      "success": 0.983,
+      "ttftP50": 152.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 70,
+      "success": 0.983,
+      "ttftP50": 172.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 71,
+      "success": 0.983,
+      "ttftP50": 180.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 72,
+      "success": 1,
+      "ttftP50": 188.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 73,
+      "success": 1,
+      "ttftP50": 164.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 74,
+      "success": 1,
+      "ttftP50": 160.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 75,
+      "success": 0.967,
+      "ttftP50": 144,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 76,
+      "success": 1,
+      "ttftP50": 169,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 77,
+      "success": 0.983,
+      "ttftP50": 155.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 78,
+      "success": 1,
+      "ttftP50": 213.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 79,
+      "success": 0.967,
+      "ttftP50": 176.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 80,
+      "success": 0.933,
+      "ttftP50": 155,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 81,
+      "success": 0.983,
+      "ttftP50": 187.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 82,
+      "success": 0.983,
+      "ttftP50": 144.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 83,
+      "success": 0.983,
+      "ttftP50": 170.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 84,
+      "success": 0.983,
+      "ttftP50": 170.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 85,
+      "success": 0.983,
+      "ttftP50": 175.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 86,
+      "success": 1,
+      "ttftP50": 187.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 87,
+      "success": 0.983,
+      "ttftP50": 164.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 88,
+      "success": 0.95,
+      "ttftP50": 158.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback",
+      "second": 89,
+      "success": 1,
+      "ttftP50": 167.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 0,
+      "success": 0.983,
+      "ttftP50": 168.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 1,
+      "success": 0.967,
+      "ttftP50": 174.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 2,
+      "success": 0.983,
+      "ttftP50": 179.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 3,
+      "success": 0.983,
+      "ttftP50": 165.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 4,
+      "success": 1,
+      "ttftP50": 186.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 5,
+      "success": 0.967,
+      "ttftP50": 174,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 6,
+      "success": 0.983,
+      "ttftP50": 167.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 7,
+      "success": 0.983,
+      "ttftP50": 177.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 8,
+      "success": 0.983,
+      "ttftP50": 175.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 9,
+      "success": 0.983,
+      "ttftP50": 129.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 10,
+      "success": 0.983,
+      "ttftP50": 178.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 11,
+      "success": 1,
+      "ttftP50": 180,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 12,
+      "success": 1,
+      "ttftP50": 163.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 13,
+      "success": 0.983,
+      "ttftP50": 172.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 14,
+      "success": 0.983,
+      "ttftP50": 190.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 15,
+      "success": 0.967,
+      "ttftP50": 201.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 16,
+      "success": 0.967,
+      "ttftP50": 195.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 17,
+      "success": 0.983,
+      "ttftP50": 159.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 18,
+      "success": 0.967,
+      "ttftP50": 201.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 19,
+      "success": 0.95,
+      "ttftP50": 157.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 20,
+      "success": 0.933,
+      "ttftP50": 171.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 21,
+      "success": 0.967,
+      "ttftP50": 189.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 22,
+      "success": 0.983,
+      "ttftP50": 161.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 23,
+      "success": 1,
+      "ttftP50": 191.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 24,
+      "success": 0.967,
+      "ttftP50": 196.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 25,
+      "success": 0.983,
+      "ttftP50": 159.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 26,
+      "success": 0.967,
+      "ttftP50": 182.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 27,
+      "success": 0.983,
+      "ttftP50": 204.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 28,
+      "success": 0.967,
+      "ttftP50": 168.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 29,
+      "success": 1,
+      "ttftP50": 200.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 30,
+      "success": 0.883,
+      "ttftP50": 1190.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 31,
+      "success": 0.95,
+      "ttftP50": 185.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 32,
+      "success": 0.9,
+      "ttftP50": 190.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 33,
+      "success": 0.917,
+      "ttftP50": 191.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 34,
+      "success": 0.95,
+      "ttftP50": 163,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 35,
+      "success": 0.9,
+      "ttftP50": 152.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 36,
+      "success": 0.933,
+      "ttftP50": 193.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 37,
+      "success": 0.883,
+      "ttftP50": 200.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 38,
+      "success": 0.833,
+      "ttftP50": 178,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 39,
+      "success": 0.85,
+      "ttftP50": 150.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 40,
+      "success": 0.85,
+      "ttftP50": 202.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 41,
+      "success": 0.883,
+      "ttftP50": 165.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 42,
+      "success": 0.933,
+      "ttftP50": 181.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 43,
+      "success": 0.933,
+      "ttftP50": 158.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 44,
+      "success": 0.933,
+      "ttftP50": 169.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 45,
+      "success": 0.933,
+      "ttftP50": 183.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 46,
+      "success": 0.917,
+      "ttftP50": 175.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 47,
+      "success": 0.85,
+      "ttftP50": 151.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 48,
+      "success": 0.883,
+      "ttftP50": 127.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 49,
+      "success": 0.933,
+      "ttftP50": 172.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 50,
+      "success": 0.933,
+      "ttftP50": 180,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 51,
+      "success": 0.9,
+      "ttftP50": 170,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 52,
+      "success": 0.933,
+      "ttftP50": 150.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 53,
+      "success": 0.817,
+      "ttftP50": 161.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 54,
+      "success": 0.85,
+      "ttftP50": 161.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 55,
+      "success": 0.867,
+      "ttftP50": 166.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 56,
+      "success": 0.867,
+      "ttftP50": 190.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 57,
+      "success": 0.917,
+      "ttftP50": 156.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 58,
+      "success": 0.933,
+      "ttftP50": 203.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 59,
+      "success": 0.8,
+      "ttftP50": 151.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 60,
+      "success": 0.967,
+      "ttftP50": 140.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 61,
+      "success": 0.917,
+      "ttftP50": 159.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 62,
+      "success": 1,
+      "ttftP50": 185,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 63,
+      "success": 0.967,
+      "ttftP50": 181.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 64,
+      "success": 0.95,
+      "ttftP50": 192.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 65,
+      "success": 0.95,
+      "ttftP50": 160.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 66,
+      "success": 0.95,
+      "ttftP50": 175.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 67,
+      "success": 0.95,
+      "ttftP50": 180.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 68,
+      "success": 0.967,
+      "ttftP50": 189,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 69,
+      "success": 0.983,
+      "ttftP50": 154.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 70,
+      "success": 0.983,
+      "ttftP50": 172.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 71,
+      "success": 0.983,
+      "ttftP50": 180,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 72,
+      "success": 1,
+      "ttftP50": 191.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 73,
+      "success": 1,
+      "ttftP50": 164.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 74,
+      "success": 1,
+      "ttftP50": 159.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 75,
+      "success": 0.967,
+      "ttftP50": 145.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 76,
+      "success": 1,
+      "ttftP50": 170.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 77,
+      "success": 0.983,
+      "ttftP50": 157.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 78,
+      "success": 1,
+      "ttftP50": 211.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 79,
+      "success": 0.967,
+      "ttftP50": 176.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 80,
+      "success": 0.933,
+      "ttftP50": 155.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 81,
+      "success": 0.983,
+      "ttftP50": 189.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 82,
+      "success": 0.983,
+      "ttftP50": 144.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 83,
+      "success": 0.983,
+      "ttftP50": 169,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 84,
+      "success": 0.983,
+      "ttftP50": 172.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 85,
+      "success": 0.983,
+      "ttftP50": 175.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 86,
+      "success": 1,
+      "ttftP50": 187.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 87,
+      "success": 0.983,
+      "ttftP50": 164.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 88,
+      "success": 0.95,
+      "ttftP50": 160.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "fallback-breaker",
+      "second": 89,
+      "success": 1,
+      "ttftP50": 169.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 0,
+      "success": 0.917,
+      "ttftP50": 168.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 1,
+      "success": 0.867,
+      "ttftP50": 186.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 2,
+      "success": 0.9,
+      "ttftP50": 173.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 3,
+      "success": 0.95,
+      "ttftP50": 158.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 4,
+      "success": 0.917,
+      "ttftP50": 189.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 5,
+      "success": 0.9,
+      "ttftP50": 166.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 6,
+      "success": 0.883,
+      "ttftP50": 168,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 7,
+      "success": 0.917,
+      "ttftP50": 174.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 8,
+      "success": 0.9,
+      "ttftP50": 176.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 9,
+      "success": 0.933,
+      "ttftP50": 133.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 10,
+      "success": 0.9,
+      "ttftP50": 182.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 11,
+      "success": 0.95,
+      "ttftP50": 178.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 12,
+      "success": 0.933,
+      "ttftP50": 165.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 13,
+      "success": 0.917,
+      "ttftP50": 182.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 14,
+      "success": 0.9,
+      "ttftP50": 191.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 15,
+      "success": 0.817,
+      "ttftP50": 202,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 16,
+      "success": 0.9,
+      "ttftP50": 195.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 17,
+      "success": 0.867,
+      "ttftP50": 159.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 18,
+      "success": 0.933,
+      "ttftP50": 197,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 19,
+      "success": 0.85,
+      "ttftP50": 153.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 20,
+      "success": 0.867,
+      "ttftP50": 178,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 21,
+      "success": 0.883,
+      "ttftP50": 188.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 22,
+      "success": 0.933,
+      "ttftP50": 162.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 23,
+      "success": 0.933,
+      "ttftP50": 185.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 24,
+      "success": 0.867,
+      "ttftP50": 191.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 25,
+      "success": 0.9,
+      "ttftP50": 159.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 26,
+      "success": 0.9,
+      "ttftP50": 176.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 27,
+      "success": 0.917,
+      "ttftP50": 193.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 28,
+      "success": 0.85,
+      "ttftP50": 174.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 29,
+      "success": 0.933,
+      "ttftP50": 196.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 30,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 31,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 32,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 33,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 34,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 35,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 36,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 37,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 38,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 39,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 40,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 41,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 42,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 43,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 44,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 45,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 46,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 47,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 48,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 49,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 50,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 51,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 52,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 53,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 54,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 55,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 56,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 57,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 58,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 59,
+      "success": 0,
+      "ttftP50": null,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 60,
+      "success": 0.9,
+      "ttftP50": 195.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 61,
+      "success": 0.85,
+      "ttftP50": 148,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 62,
+      "success": 0.867,
+      "ttftP50": 188.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 63,
+      "success": 0.9,
+      "ttftP50": 185.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 64,
+      "success": 0.833,
+      "ttftP50": 187,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 65,
+      "success": 0.85,
+      "ttftP50": 167.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 66,
+      "success": 0.933,
+      "ttftP50": 176.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 67,
+      "success": 0.867,
+      "ttftP50": 181.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 68,
+      "success": 0.883,
+      "ttftP50": 187,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 69,
+      "success": 0.917,
+      "ttftP50": 156.8,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 70,
+      "success": 0.867,
+      "ttftP50": 171,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 71,
+      "success": 0.917,
+      "ttftP50": 180,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 72,
+      "success": 0.95,
+      "ttftP50": 188.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 73,
+      "success": 0.917,
+      "ttftP50": 155.1,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 74,
+      "success": 0.933,
+      "ttftP50": 158.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 75,
+      "success": 0.9,
+      "ttftP50": 144.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 76,
+      "success": 0.933,
+      "ttftP50": 170.7,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 77,
+      "success": 0.9,
+      "ttftP50": 159.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 78,
+      "success": 0.917,
+      "ttftP50": 212.6,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 79,
+      "success": 0.95,
+      "ttftP50": 174.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 80,
+      "success": 0.883,
+      "ttftP50": 145.2,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 81,
+      "success": 0.917,
+      "ttftP50": 194,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 82,
+      "success": 0.917,
+      "ttftP50": 145.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 83,
+      "success": 0.933,
+      "ttftP50": 169.9,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 84,
+      "success": 0.933,
+      "ttftP50": 173.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 85,
+      "success": 0.917,
+      "ttftP50": 178.5,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 86,
+      "success": 0.933,
+      "ttftP50": 187.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 87,
+      "success": 0.85,
+      "ttftP50": 165.4,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 88,
+      "success": 0.933,
+      "ttftP50": 158.3,
+      "requests": 60
+    },
+    {
+      "outage": "hang",
+      "mode": "no-fallback",
+      "second": 89,
+      "success": 0.967,
+      "ttftP50": 168.9,
+      "requests": 60
+    }
+  ],
+  "budget": [
+    {
+      "kind": "budget",
+      "name": "reserve",
+      "file": "results/budget/reserve.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T12:20:09.348Z",
+      "budgetMode": "reserve",
+      "concurrent": 20,
+      "limit": 10000,
+      "headroom": 600,
+      "overspend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "admitted": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "maxOverspend": 0
+    },
+    {
+      "kind": "budget",
+      "name": "check-then-charge",
+      "file": "results/budget/check-then-charge.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T12:20:09.348Z",
+      "budgetMode": "check-then-charge",
+      "concurrent": 20,
+      "limit": 10000,
+      "headroom": 600,
+      "overspend": [
+        2194,
+        2122,
+        1559,
+        1876,
+        1846,
+        2050,
+        2578,
+        2004,
+        1899,
+        1757
+      ],
+      "admitted": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        18,
+        18,
+        20,
+        18,
+        18
+      ],
+      "maxOverspend": 2578
+    }
+  ],
+  "drain": [
+    {
+      "kind": "drain",
+      "name": "reserve",
+      "file": "results/drain/reserve.2.json.gz",
+      "valid": false,
+      "problems": [
+        "send lag p99 18.5 ms: the generator fell behind"
+      ],
+      "commit": "4fcbc7404031ac0fdf1de5d7c51aabf6bb9adcef",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T13:15:22.977Z",
+      "budgetMode": "reserve",
+      "limit": 20000,
+      "spent": 19798,
+      "ok": 161,
+      "busy": 27,
+      "exhausted": 212
+    },
+    {
+      "kind": "drain",
+      "name": "check-then-charge",
+      "file": "results/drain/check-then-charge.2.json.gz",
+      "valid": false,
+      "problems": [
+        "send lag p99 43.0 ms: the generator fell behind"
+      ],
+      "commit": "4fcbc7404031ac0fdf1de5d7c51aabf6bb9adcef",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T13:15:22.977Z",
+      "budgetMode": "check-then-charge",
+      "limit": 20000,
+      "spent": 20658,
+      "ok": 169,
+      "busy": 0,
+      "exhausted": 231
+    }
+  ],
+  "limiter": [
+    {
+      "kind": "limiter",
+      "name": "redis",
+      "file": "results/limiter/redis.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T12:20:09.348Z",
+      "limiter": "redis",
+      "limitPerSecond": 10,
+      "offeredPerSecond": 40,
+      "admittedTotal": 499,
+      "steadyAdmittedPerSecond": 10
+    },
+    {
+      "kind": "limiter",
+      "name": "local",
+      "file": "results/limiter/local.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T12:20:09.348Z",
+      "limiter": "local",
+      "limitPerSecond": 10,
+      "offeredPerSecond": 40,
+      "admittedTotal": 998,
+      "steadyAdmittedPerSecond": 20
+    }
+  ],
+  "cache": [
+    {
+      "kind": "cache",
+      "name": "cache-on",
+      "file": "results/cache/cache-on.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T12:20:09.348Z",
+      "cache": "on",
+      "repeatShare": 0.5,
+      "requests": 600,
+      "repeats": 303,
+      "hits": 296,
+      "repeatsInFlight": 7,
+      "tokensBilled": 38881,
+      "spent": 38881,
+      "hitP50Ms": 6.65673828125,
+      "missP50Ms": 802.39697265625,
+      "allP50Ms": 287.626708984375
+    },
+    {
+      "kind": "cache",
+      "name": "cache-off",
+      "file": "results/cache/cache-off.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T12:20:09.348Z",
+      "cache": "off",
+      "repeatShare": 0.5,
+      "requests": 600,
+      "repeats": 303,
+      "hits": 0,
+      "repeatsInFlight": 7,
+      "tokensBilled": 76197,
+      "spent": 76197,
+      "hitP50Ms": null,
+      "missP50Ms": null,
+      "allP50Ms": 766.6865234375
+    }
+  ],
+  "overhead": [
+    {
+      "kind": "overhead",
+      "name": "run",
+      "file": "results/overhead/run.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T13:05:52.059Z",
+      "addedJsonP50Ms": 8.955810546875,
+      "addedJsonP95Ms": 31.9892578125,
+      "addedTtftP50Ms": 6.76611328125,
+      "addedTtftP95Ms": 10.931640625,
+      "redisRoundTripsPerRequest": 4,
+      "redisCommandsPerRequest": 35.05,
+      "redisPingP50Ms": 0.8385899999993853,
+      "redisPingP95Ms": 1.6939869999914663,
+      "pairs": 600
+    }
+  ]
+}

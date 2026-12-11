@@ -87,13 +87,24 @@ for (const [key, runs] of [...groups].sort()) {
     const opened = run.transitions.find((t) => t.to === "open" && t.at - run.config.startAt >= from - 1000);
     const closed = run.transitions.find((t) => t.to === "closed" && t.at - run.config.startAt >= to);
     // Billing: what the mocks billed for attempts the gateway didn't use, and the two ledgers.
-    let billed = 0, wasted = 0, seen = 0;
+    // Per abandoned attempt, not netted over the run: one attempt's overestimate mustn't hide another's
+    // undercount.
+    let billed = 0, wasted = 0, seen = 0, undercount = 0, undercounted = 0, abandonedBilled = 0;
     for (const a of run.attempts) {
       const rec = run.stats[a.provider]?.[a.requestId];
       const b = rec ? rec.inputTokensBilled + rec.outputTokensBilled : 0;
       billed += b;
-      if (a.outcome !== "ok") wasted += b;
       seen += a.seen;
+      if (a.outcome !== "ok") {
+        wasted += b;
+        if (a.charged > 0) {
+          abandonedBilled += b;
+          if (b > a.seen) {
+            undercount += b - a.seen;
+            undercounted++;
+          }
+        }
+      }
     }
     return {
       seed: run.config.seed,
@@ -106,7 +117,8 @@ for (const [key, runs] of [...groups].sort()) {
       billed, wasted, wastedShare: share(wasted, billed),
       charged: run.budget.spent, overcharge: run.budget.spent - billed,
       // The "received plus input estimate" rule for abandoned attempts: what it would have charged.
-      receivedRuleCharge: seen, receivedRuleUndercount: Math.max(0, billed - seen),
+      receivedRuleCharge: seen, receivedRuleUndercount: undercount, receivedRuleUndercountedAttempts: undercounted,
+      abandonedAttempts: run.attempts.filter((a) => a.outcome !== "ok" && a.charged > 0).length, abandonedBilled,
       failuresOutside: Object.entries(
         run.requests.filter((r) => !r.ok && (r.scheduledMs < from || r.scheduledMs >= to) && r.scheduledMs >= 10_000)
           .reduce<Record<string, number>>((m, r) => ({ ...m, [`${r.stream ? "stream" : "json"}:${r.errorType}`]: (m[`${r.stream ? "stream" : "json"}:${r.errorType}`] ?? 0) + 1 }), {}),
@@ -151,7 +163,7 @@ for (const t of timeline as any[]) {
     console.log(`  ${p.phase.padEnd(18)} success ${p.success} [${p.successBySeed.join(", ")}]  stream ttft p50/p95 ${p.ttftP50}/${p.ttftP95}  json p50/p95 ${p.jsonP50}/${p.jsonP95}`);
   }
   for (const r of t.perRun) {
-    console.log(`  ${r.seed}: primary inside ${r.primaryAttemptsInside} (${r.primaryTimeoutsInside} timeouts), opened ${r.openedAtS}, closed +${r.closedAfterOutageS}s, probes ${r.probes}; wasted ${r.wastedShare}, overcharge ${r.overcharge}, received-rule undercount ${r.receivedRuleUndercount}`);
+    console.log(`  ${r.seed}: primary inside ${r.primaryAttemptsInside} (${r.primaryTimeoutsInside} timeouts), opened ${r.openedAtS}, closed +${r.closedAfterOutageS}s, probes ${r.probes}; wasted ${r.wastedShare}, overcharge ${r.overcharge}, received rule undercounts ${r.receivedRuleUndercountedAttempts}/${r.abandonedAttempts} abandoned attempts by ${r.receivedRuleUndercount} tokens (they billed ${r.abandonedBilled})`);
   }
 }
 for (const kind of ["budget", "drain", "limiter", "cache", "overhead"]) {
