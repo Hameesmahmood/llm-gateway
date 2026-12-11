@@ -5,3 +5,4 @@ coverage/
 results/logs/
 results/dry/
 results/smoke/
+results/index.scratch.jsonl

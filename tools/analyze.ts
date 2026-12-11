@@ -83,13 +83,23 @@ for (const [key, runs] of [...groups].sort()) {
     const sched = new Map(run.requests.map((r) => [r.id, r.scheduledMs]));
     const { outageFromMs: from, outageToMs: to } = run.config;
     const primaryInside = run.attempts.filter((a) => a.provider === "primary" && sched.get(a.requestId)! >= from && sched.get(a.requestId)! < to);
-    const rel = (t: Transition) => Math.round(t.at - run.config.startAt) / 1000;
-    const opened = run.transitions.find((t) => t.to === "open" && t.at - run.config.startAt >= from - 1000);
-    const closed = run.transitions.find((t) => t.to === "closed" && t.at - run.config.startAt >= to);
+    // The generator timed sends on performance.timeOrigin + performance.now(); the gateway stamps
+    // transitions with Date.now(). On this machine the two differed by a constant 35 to 176 ms per run.
+    // Each half-open transition happens as its probe arrives, so the offset is measured from the probes
+    // and taken off the transition times. (Per-phase results use the generator's clock alone.)
+    const primarySends = run.attempts.filter((a) => a.provider === "primary").map((a) => run.config.startAt + sched.get(a.requestId)!).sort((x, y) => x - y);
+    const offsets = run.transitions.filter((t) => t.to === "half_open").flatMap((t) => {
+      const probe = primarySends.find((sent) => sent >= t.at - 300);
+      return probe === undefined ? [] : [t.at - probe];
+    });
+    const clockOffsetMs = q(offsets, 0.5) ?? 0;
+    const rel = (t: Transition) => Math.round(t.at - clockOffsetMs - run.config.startAt) / 1000;
+    const opened = run.transitions.find((t) => t.to === "open" && rel(t) * 1000 >= from - 1000);
+    const closed = run.transitions.find((t) => t.to === "closed" && rel(t) * 1000 >= to);
     // Billing: what the mocks billed for attempts the gateway didn't use, and the two ledgers.
     // Per abandoned attempt, not netted over the run: one attempt's overestimate mustn't hide another's
     // undercount.
-    let billed = 0, wasted = 0, seen = 0, undercount = 0, undercounted = 0, abandonedBilled = 0;
+    let billed = 0, wasted = 0, seen = 0, undercount = 0, undercounted = 0, abandonedBilled = 0, abandonedWithBill = 0;
     for (const a of run.attempts) {
       const rec = run.stats[a.provider]?.[a.requestId];
       const b = rec ? rec.inputTokensBilled + rec.outputTokensBilled : 0;
@@ -99,6 +109,7 @@ for (const [key, runs] of [...groups].sort()) {
         wasted += b;
         if (a.charged > 0) {
           abandonedBilled += b;
+          if (b > 0) abandonedWithBill++;
           if (b > a.seen) {
             undercount += b - a.seen;
             undercounted++;
@@ -108,6 +119,7 @@ for (const [key, runs] of [...groups].sort()) {
     }
     return {
       seed: run.config.seed,
+      clockOffsetMs,
       primaryAttemptsInside: primaryInside.length,
       primaryTimeoutsInside: primaryInside.filter((a) => a.outcome.startsWith("timeout")).length,
       openedAtS: opened ? rel(opened) : null,
@@ -118,7 +130,7 @@ for (const [key, runs] of [...groups].sort()) {
       charged: run.budget.spent, overcharge: run.budget.spent - billed,
       // The "received plus input estimate" rule for abandoned attempts: what it would have charged.
       receivedRuleCharge: seen, receivedRuleUndercount: undercount, receivedRuleUndercountedAttempts: undercounted,
-      abandonedAttempts: run.attempts.filter((a) => a.outcome !== "ok" && a.charged > 0).length, abandonedBilled,
+      abandonedAttempts: run.attempts.filter((a) => a.outcome !== "ok" && a.charged > 0).length, abandonedWithBill, abandonedBilled,
       failuresOutside: Object.entries(
         run.requests.filter((r) => !r.ok && (r.scheduledMs < from || r.scheduledMs >= to) && r.scheduledMs >= 10_000)
           .reduce<Record<string, number>>((m, r) => ({ ...m, [`${r.stream ? "stream" : "json"}:${r.errorType}`]: (m[`${r.stream ? "stream" : "json"}:${r.errorType}`] ?? 0) + 1 }), {}),
@@ -135,9 +147,19 @@ for (const [key, runs] of [...groups].sort()) {
   }
 }
 
+// What fallback adds to waste: each mode's wasted share minus no-fallback's, with the same seed and outage.
+for (const t of timeline as any[]) {
+  const base = (timeline as any[]).find((x) => x.outage === t.outage && x.mode === "no-fallback");
+  t.wastedOverNoFallback = t.perRun.map((r: any) => {
+    const b = base?.perRun.find((x: any) => x.seed === r.seed);
+    return b ? Math.round((r.wastedShare - b.wastedShare) * 1000) / 1000 : null;
+  });
+}
+
 // ---------- the rest ----------
 
-const summaries = (kind: string) => current.filter((r) => r.kind === kind);
+// Every valid attempt is reported, not only the latest: a rerun prompted by a number mustn't replace it.
+const summaries = (kind: string) => index.filter((r) => r.kind === kind && (r.valid || latest.get(`${r.kind}/${r.name}`) === r));
 const out = {
   invalid,
   // Before per-attempt files, a rerun overwrote the raw file of the attempt before it.
@@ -162,8 +184,9 @@ for (const t of timeline as any[]) {
   for (const p of t.phases) {
     console.log(`  ${p.phase.padEnd(18)} success ${p.success} [${p.successBySeed.join(", ")}]  stream ttft p50/p95 ${p.ttftP50}/${p.ttftP95}  json p50/p95 ${p.jsonP50}/${p.jsonP95}`);
   }
+  console.log(`  wasted share over no-fallback, by seed: ${t.wastedOverNoFallback.join(", ")}`);
   for (const r of t.perRun) {
-    console.log(`  ${r.seed}: primary inside ${r.primaryAttemptsInside} (${r.primaryTimeoutsInside} timeouts), opened ${r.openedAtS}, closed +${r.closedAfterOutageS}s, probes ${r.probes}; wasted ${r.wastedShare}, overcharge ${r.overcharge}, received rule undercounts ${r.receivedRuleUndercountedAttempts}/${r.abandonedAttempts} abandoned attempts by ${r.receivedRuleUndercount} tokens (they billed ${r.abandonedBilled})`);
+    console.log(`  ${r.seed}: primary inside ${r.primaryAttemptsInside} (${r.primaryTimeoutsInside} timeouts), opened ${r.openedAtS}, closed +${r.closedAfterOutageS}s, probes ${r.probes}; wasted ${r.wastedShare}, overcharge ${r.overcharge}, clock offset ${r.clockOffsetMs} ms; received rule undercounts ${r.receivedRuleUndercountedAttempts} of ${r.abandonedWithBill} billed abandoned attempts (${r.abandonedAttempts} abandoned) by ${r.receivedRuleUndercount} tokens (they billed ${r.abandonedBilled})`);
   }
 }
 for (const kind of ["budget", "drain", "limiter", "cache", "overhead"]) {

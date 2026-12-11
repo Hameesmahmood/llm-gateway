@@ -62,7 +62,11 @@ export function streams(seed: string, id: string, share: number): boolean {
   return createHash("sha256").update(`${seed}|${id}|stream`).digest().readUInt32BE(0) / 2 ** 32 < share;
 }
 
-const now = () => performance.timeOrigin + performance.now();
+// Epoch milliseconds at sub-millisecond resolution, anchored to Date.now() when the module loads. Not
+// performance.timeOrigin: on macOS it differed from Date.now() by 35 to 176 ms, and the gateway and
+// mocks use Date.now().
+const anchor = Date.now() - performance.now();
+const now = () => anchor + performance.now();
 
 async function one(options: LoadOptions, i: number, scheduledAt: number): Promise<RequestResult> {
   const id = `${options.idPrefix ?? "r"}${i}`;

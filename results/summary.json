@@ -206,6 +206,7 @@
       "perRun": [
         {
           "seed": "seed-1",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 0,
           "openedAtS": null,
@@ -221,6 +222,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 126,
+          "abandonedWithBill": 87,
           "abandonedBilled": 4229,
           "failuresOutside": [
             [
@@ -239,6 +241,7 @@
         },
         {
           "seed": "seed-2",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 0,
           "openedAtS": null,
@@ -254,6 +257,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 122,
+          "abandonedWithBill": 91,
           "abandonedBilled": 4816,
           "failuresOutside": [
             [
@@ -268,6 +272,7 @@
         },
         {
           "seed": "seed-3",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 0,
           "openedAtS": null,
@@ -283,6 +288,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 154,
+          "abandonedWithBill": 111,
           "abandonedBilled": 5985,
           "failuresOutside": [
             [
@@ -299,6 +305,11 @@
             ]
           ]
         }
+      ],
+      "wastedOverNoFallback": [
+        0.001,
+        0.002,
+        0.004
       ]
     },
     {
@@ -390,25 +401,26 @@
       "perRun": [
         {
           "seed": "seed-1",
+          "clockOffsetMs": -37,
           "primaryAttemptsInside": 26,
           "primaryTimeoutsInside": 0,
-          "openedAtS": 30.968,
-          "closedAfterOutageS": 1.47,
+          "openedAtS": 31.005,
+          "closedAfterOutageS": 1.5,
           "probes": 6,
           "transitions": [
-            "open@30.968",
-            "half_open@36.015",
-            "open@36.02",
-            "half_open@41.063",
-            "open@41.068",
-            "half_open@46.113",
-            "open@46.117",
-            "half_open@51.164",
-            "open@51.169",
-            "half_open@56.213",
-            "open@56.217",
-            "half_open@61.263",
-            "closed@61.466"
+            "open@31.005",
+            "half_open@36.052",
+            "open@36.057",
+            "half_open@41.1",
+            "open@41.105",
+            "half_open@46.15",
+            "open@46.154",
+            "half_open@51.201",
+            "open@51.206",
+            "half_open@56.25",
+            "open@56.254",
+            "half_open@61.3",
+            "closed@61.503"
           ],
           "billed": 211346,
           "wasted": 4280,
@@ -419,6 +431,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 125,
+          "abandonedWithBill": 86,
           "abandonedBilled": 4280,
           "failuresOutside": [
             [
@@ -437,25 +450,26 @@
         },
         {
           "seed": "seed-2",
+          "clockOffsetMs": -95,
           "primaryAttemptsInside": 31,
           "primaryTimeoutsInside": 0,
-          "openedAtS": 31.159,
-          "closedAfterOutageS": 1.55,
+          "openedAtS": 31.254,
+          "closedAfterOutageS": 1.65,
           "probes": 6,
           "transitions": [
-            "open@31.159",
-            "half_open@36.205",
-            "open@36.21",
-            "half_open@41.256",
-            "open@41.261",
-            "half_open@46.305",
-            "open@46.31",
-            "half_open@51.355",
-            "open@51.36",
-            "half_open@56.405",
-            "open@56.409",
-            "half_open@61.455",
-            "closed@61.551"
+            "open@31.254",
+            "half_open@36.3",
+            "open@36.305",
+            "half_open@41.351",
+            "open@41.356",
+            "half_open@46.4",
+            "open@46.405",
+            "half_open@51.45",
+            "open@51.455",
+            "half_open@56.5",
+            "open@56.504",
+            "half_open@61.55",
+            "closed@61.646"
           ],
           "billed": 214830,
           "wasted": 4549,
@@ -466,6 +480,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 119,
+          "abandonedWithBill": 88,
           "abandonedBilled": 4549,
           "failuresOutside": [
             [
@@ -484,25 +499,26 @@
         },
         {
           "seed": "seed-3",
+          "clockOffsetMs": -54,
           "primaryAttemptsInside": 26,
           "primaryTimeoutsInside": 0,
-          "openedAtS": 30.949,
-          "closedAfterOutageS": 1.49,
+          "openedAtS": 31.003,
+          "closedAfterOutageS": 1.54,
           "probes": 6,
           "transitions": [
-            "open@30.949",
-            "half_open@35.997",
-            "open@36.002",
-            "half_open@41.046",
-            "open@41.051",
-            "half_open@46.096",
-            "open@46.101",
-            "half_open@51.145",
-            "open@51.15",
-            "half_open@56.196",
-            "open@56.201",
-            "half_open@61.245",
-            "closed@61.486"
+            "open@31.003",
+            "half_open@36.051",
+            "open@36.056",
+            "half_open@41.1",
+            "open@41.105",
+            "half_open@46.15",
+            "open@46.155",
+            "half_open@51.199",
+            "open@51.204",
+            "half_open@56.25",
+            "open@56.255",
+            "half_open@61.299",
+            "closed@61.54"
           ],
           "billed": 215425,
           "wasted": 5877,
@@ -513,6 +529,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 153,
+          "abandonedWithBill": 109,
           "abandonedBilled": 5877,
           "failuresOutside": [
             [
@@ -529,6 +546,11 @@
             ]
           ]
         }
+      ],
+      "wastedOverNoFallback": [
+        0.001,
+        0.001,
+        0.003
       ]
     },
     {
@@ -620,6 +642,7 @@
       "perRun": [
         {
           "seed": "seed-1",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 0,
           "openedAtS": null,
@@ -635,6 +658,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 79,
+          "abandonedWithBill": 52,
           "abandonedBilled": 2612,
           "failuresOutside": [
             [
@@ -653,6 +677,7 @@
         },
         {
           "seed": "seed-2",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 0,
           "openedAtS": null,
@@ -668,6 +693,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 65,
+          "abandonedWithBill": 47,
           "abandonedBilled": 2655,
           "failuresOutside": [
             [
@@ -686,6 +712,7 @@
         },
         {
           "seed": "seed-3",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 0,
           "openedAtS": null,
@@ -701,6 +728,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 94,
+          "abandonedWithBill": 62,
           "abandonedBilled": 3253,
           "failuresOutside": [
             [
@@ -717,6 +745,11 @@
             ]
           ]
         }
+      ],
+      "wastedOverNoFallback": [
+        0,
+        0,
+        0
       ]
     },
     {
@@ -808,6 +841,7 @@
       "perRun": [
         {
           "seed": "seed-1",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 600,
           "openedAtS": null,
@@ -823,6 +857,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 726,
+          "abandonedWithBill": 87,
           "abandonedBilled": 4217,
           "failuresOutside": [
             [
@@ -841,6 +876,7 @@
         },
         {
           "seed": "seed-2",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 600,
           "openedAtS": null,
@@ -856,6 +892,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 723,
+          "abandonedWithBill": 92,
           "abandonedBilled": 5005,
           "failuresOutside": [
             [
@@ -870,6 +907,7 @@
         },
         {
           "seed": "seed-3",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 600,
           "openedAtS": null,
@@ -885,6 +923,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 754,
+          "abandonedWithBill": 111,
           "abandonedBilled": 5954,
           "failuresOutside": [
             [
@@ -901,6 +940,11 @@
             ]
           ]
         }
+      ],
+      "wastedOverNoFallback": [
+        0.001,
+        0.003,
+        0.004
       ]
     },
     {
@@ -992,25 +1036,26 @@
       "perRun": [
         {
           "seed": "seed-1",
+          "clockOffsetMs": -112,
           "primaryAttemptsInside": 30,
           "primaryTimeoutsInside": 30,
-          "openedAtS": 31.147,
-          "closedAfterOutageS": 5.54,
+          "openedAtS": 31.259,
+          "closedAfterOutageS": 5.65,
           "probes": 6,
           "transitions": [
-            "open@31.147",
-            "half_open@36.188",
-            "open@37.202",
-            "half_open@42.238",
-            "open@43.241",
-            "half_open@48.288",
-            "open@49.291",
-            "half_open@54.337",
-            "open@55.34",
-            "half_open@60.388",
-            "open@60.393",
-            "half_open@65.438",
-            "closed@65.536"
+            "open@31.259",
+            "half_open@36.3",
+            "open@37.314",
+            "half_open@42.35",
+            "open@43.353",
+            "half_open@48.4",
+            "open@49.403",
+            "half_open@54.449",
+            "open@55.452",
+            "half_open@60.5",
+            "open@60.505",
+            "half_open@65.55",
+            "closed@65.648"
           ],
           "billed": 211319,
           "wasted": 3905,
@@ -1021,6 +1066,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 149,
+          "abandonedWithBill": 81,
           "abandonedBilled": 3905,
           "failuresOutside": [
             [
@@ -1039,23 +1085,24 @@
         },
         {
           "seed": "seed-2",
+          "clockOffsetMs": -48,
           "primaryAttemptsInside": 30,
           "primaryTimeoutsInside": 30,
-          "openedAtS": 31.205,
-          "closedAfterOutageS": 0.67,
+          "openedAtS": 31.253,
+          "closedAfterOutageS": 0.72,
           "probes": 5,
           "transitions": [
-            "open@31.205",
-            "half_open@36.252",
-            "open@37.255",
-            "half_open@42.301",
-            "open@43.305",
-            "half_open@48.353",
-            "open@49.357",
-            "half_open@54.402",
-            "open@55.406",
-            "half_open@60.453",
-            "closed@60.673"
+            "open@31.253",
+            "half_open@36.3",
+            "open@37.303",
+            "half_open@42.349",
+            "open@43.353",
+            "half_open@48.401",
+            "open@49.405",
+            "half_open@54.45",
+            "open@55.454",
+            "half_open@60.501",
+            "closed@60.721"
           ],
           "billed": 214761,
           "wasted": 4708,
@@ -1066,6 +1113,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 150,
+          "abandonedWithBill": 89,
           "abandonedBilled": 4708,
           "failuresOutside": [
             [
@@ -1084,23 +1132,24 @@
         },
         {
           "seed": "seed-3",
+          "clockOffsetMs": -176,
           "primaryAttemptsInside": 30,
           "primaryTimeoutsInside": 30,
-          "openedAtS": 31.078,
-          "closedAfterOutageS": 0.55,
+          "openedAtS": 31.254,
+          "closedAfterOutageS": 0.73,
           "probes": 5,
           "transitions": [
-            "open@31.078",
-            "half_open@36.124",
-            "open@37.127",
-            "half_open@42.177",
-            "open@43.18",
-            "half_open@48.224",
-            "open@49.228",
-            "half_open@54.275",
-            "open@55.279",
-            "half_open@60.324",
-            "closed@60.549"
+            "open@31.254",
+            "half_open@36.3",
+            "open@37.303",
+            "half_open@42.353",
+            "open@43.356",
+            "half_open@48.4",
+            "open@49.404",
+            "half_open@54.451",
+            "open@55.455",
+            "half_open@60.5",
+            "closed@60.725"
           ],
           "billed": 215358,
           "wasted": 5896,
@@ -1111,6 +1160,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 183,
+          "abandonedWithBill": 110,
           "abandonedBilled": 5896,
           "failuresOutside": [
             [
@@ -1127,6 +1177,11 @@
             ]
           ]
         }
+      ],
+      "wastedOverNoFallback": [
+        -0.001,
+        0.002,
+        0.003
       ]
     },
     {
@@ -1218,6 +1273,7 @@
       "perRun": [
         {
           "seed": "seed-1",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 600,
           "openedAtS": null,
@@ -1233,6 +1289,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 679,
+          "abandonedWithBill": 52,
           "abandonedBilled": 2612,
           "failuresOutside": [
             [
@@ -1251,6 +1308,7 @@
         },
         {
           "seed": "seed-2",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 600,
           "openedAtS": null,
@@ -1266,6 +1324,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 665,
+          "abandonedWithBill": 47,
           "abandonedBilled": 2655,
           "failuresOutside": [
             [
@@ -1284,6 +1343,7 @@
         },
         {
           "seed": "seed-3",
+          "clockOffsetMs": 0,
           "primaryAttemptsInside": 600,
           "primaryTimeoutsInside": 600,
           "openedAtS": null,
@@ -1299,6 +1359,7 @@
           "receivedRuleUndercount": 0,
           "receivedRuleUndercountedAttempts": 0,
           "abandonedAttempts": 694,
+          "abandonedWithBill": 62,
           "abandonedBilled": 3253,
           "failuresOutside": [
             [
@@ -1315,6 +1376,11 @@
             ]
           ]
         }
+      ],
+      "wastedOverNoFallback": [
+        0,
+        0,
+        0
       ]
     }
   ],
@@ -5726,6 +5792,40 @@
     {
       "kind": "drain",
       "name": "reserve",
+      "file": "results/drain/reserve.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T12:20:09.348Z",
+      "budgetMode": "reserve",
+      "limit": 20000,
+      "spent": 19811,
+      "ok": 160,
+      "busy": 27,
+      "exhausted": 213
+    },
+    {
+      "kind": "drain",
+      "name": "reserve",
+      "file": "results/drain/reserve.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T13:04:12.644Z",
+      "budgetMode": "reserve",
+      "limit": 20000,
+      "spent": 19798,
+      "ok": 161,
+      "busy": 27,
+      "exhausted": 212
+    },
+    {
+      "kind": "drain",
+      "name": "reserve",
       "file": "results/drain/reserve.2.json.gz",
       "valid": false,
       "problems": [
@@ -5843,6 +5943,26 @@
     }
   ],
   "overhead": [
+    {
+      "kind": "overhead",
+      "name": "run",
+      "file": "results/overhead/run.json.gz",
+      "valid": true,
+      "problems": [],
+      "commit": "ca769e140332aaba4c156760aa95c126aa0ebba4",
+      "dirty": false,
+      "node": "v22.20.0",
+      "startedAt": "2026-12-11T12:20:09.348Z",
+      "addedJsonP50Ms": 13.86376953125,
+      "addedJsonP95Ms": 31.529296875,
+      "addedTtftP50Ms": 6.443115234375,
+      "addedTtftP95Ms": 9.05224609375,
+      "redisRoundTripsPerRequest": 4,
+      "redisCommandsPerRequest": 35.05,
+      "redisPingP50Ms": 0.7380790002644062,
+      "redisPingP95Ms": 1.2041730000637472,
+      "pairs": 600
+    },
     {
       "kind": "overhead",
       "name": "run",

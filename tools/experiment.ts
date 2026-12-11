@@ -169,7 +169,9 @@ function save(kind: string, name: string, data: Record<string, unknown>, summary
   const file = join(RESULTS, kind, `${base}.json.gz`);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, gzipSync(JSON.stringify(data)));
-  appendFileSync(join(RESULTS, "index.jsonl"), JSON.stringify({ kind, name, file: `results/${kind}/${base}.json.gz`, ...summary }) + "\n");
+  // Dry and smoke runs keep their own index, ignored by git, so they never touch the committed one.
+  const indexFile = kind === "dry" || kind === "smoke" ? "index.scratch.jsonl" : "index.jsonl";
+  appendFileSync(join(RESULTS, indexFile), JSON.stringify({ kind, name, file: `results/${kind}/${base}.json.gz`, ...summary }) + "\n");
   console.log(`${summary.valid ? "ok     " : "INVALID"} ${kind}/${name}`, JSON.stringify(summary));
 }
 

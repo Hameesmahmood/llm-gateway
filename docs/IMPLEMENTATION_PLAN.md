@@ -245,8 +245,35 @@ checked before it counts: every scheduled request answered exactly once, no gate
 breaker transitions present only with the breaker on, every attempt the gateway logged found at the
 mock it names and nothing else there, the budget's spend equal to the attempts' charges and at least
 what the mocks billed, and the generator's send lag under 5 ms at p99. Modes are interleaved within each
-seed. The budget, drain, two-instance limiter and overhead runs follow in the same batch, from the same
-commit.
+seed. The budget, drain, two-instance limiter, cache and overhead runs follow in the same batch, from the same
+commit (with one exception, below).
+
+**What the batch showed against the predictions (Friday; the write-up is Saturday's).**
+
+- **Commits.** Every timeline, budget, limiter, cache and overhead run is from `ca769e1`. The drain pair
+  that counts is from `4fcbc74`, whose generator is `ca769e1`'s (a longer spin before each send was
+  tried in between and reverted).
+- **The drain runs fail the send-lag check, and are reported as failing.** In all seven attempts, 4 or 5
+  of their 400 sends were 13 to 68 ms late, and the p99 rule fails at 4. Other kinds had 1 to 5 late
+  sends out of 1,600 to 1,800, none later than 22 ms, so the drain is worse, not only smaller, and the
+  rule stays. Its outcome (spent, admitted, refused as busy or exhausted) was identical in every
+  attempt, which is context, not a pass.
+- **Missed:** the fast-outage trip took 1.0 to 1.25 s (20 to 25 requests, 26 to 31 primary attempts
+  with the probes), not 10 to 20. Success without fallback, outside the window, was 0.90, not 0.86.
+  Waste doesn't rise with the hang rate: the mock bills nothing for a hang, and fallback adds 0.1 to 0.4
+  points of wasted share over no fallback, in either outage mode.
+- **The undercount the full-reservation rule guards against never happened here.** A
+  received-plus-input-estimate rule undercounted none of the 47 to 111 billed abandoned attempts per
+  run, because one token per four characters overestimates this mock's tokens (one word, about seven
+  characters, each). That's a property of the mock's token-to-character ratio, not evidence for the
+  cheaper rule; the full-reservation rule's price (15,000 to 199,000 tokens overcharged per run) is
+  measured either way.
+- **Clocks.** The generator timed sends on `performance.timeOrigin`, which on this machine differed
+  from `Date.now()` (the gateway's and mocks' clock) by a constant 35 to 176 ms per run. Per-phase
+  results use the generator's clock alone; breaker transition times are corrected by each run's offset,
+  measured from its probes. The generator now anchors to `Date.now()`.
+- **Overhead** has two valid runs from the same commit: +9.0 and +13.9 ms at p50 for a non-streamed
+  request, +6.4 and +6.8 ms to the first token. Both are reported.
 
 **Also measured:**
 
