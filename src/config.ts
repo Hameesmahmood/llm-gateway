@@ -26,6 +26,9 @@ export interface Config {
   breakerEnabled: boolean;
   limiter: "redis" | "local";
   budgetMode: "reserve" | "check-then-charge";
+  /** The response cache: on unless switched off; entries live for `cacheTtlMs`. */
+  cache: boolean;
+  cacheTtlMs: number;
   /** Serve /debug/* (breaker transitions); off unless asked for. */
   debug: boolean;
 }
@@ -62,6 +65,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     breakerEnabled: env.BREAKER !== "off",
     limiter: env.LIMITER === "local" ? "local" : "redis",
     budgetMode: env.BUDGET_MODE === "check-then-charge" ? "check-then-charge" : "reserve",
+    cache: env.CACHE !== "off",
+    cacheTtlMs: num("CACHE_TTL_MS", 3_600_000),
     debug: env.DEBUG_ENDPOINTS === "on",
   };
 }

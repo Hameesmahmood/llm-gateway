@@ -5,6 +5,10 @@
 // and only while nothing has reached the client: after a streaming client's first byte, a failure ends
 // the stream with an error event. Never fall back on a provider's 4xx: the request itself is wrong.
 //
+// Cache: a deterministic non-streamed request is answered from the cache when it can be, at no cost to
+// the budget; every successful non-streamed response is stored; and when every provider fails, a stored
+// answer to the same request is served as degraded before falling back to 503 (see cache.ts).
+//
 // Settlement per attempt: 0 for an error status or a failed connection (nothing was generated); the full
 // reservation for a timeout, a drop or a client disconnect (the provider may have billed, and the gateway
 // can't see how much); the reported usage on success.
@@ -13,6 +17,7 @@ import type { ServerResponse } from "node:http";
 import type { ApiKey } from "./auth.ts";
 import type { Breakers } from "./breaker.ts";
 import { type Budgets, type CheckThenCharge, type Refusal, secondsUntilReset } from "./budget.ts";
+import { type CachedResponse, cacheKey, deterministic, type ResponseCache } from "./cache.ts";
 import type { Config } from "./config.ts";
 import type { MessagesRequest } from "./request.ts";
 import { formatEvent } from "./sse.ts";
@@ -38,12 +43,16 @@ export interface RouterDeps {
   checkThenCharge: CheckThenCharge;
   /** Every attempt, for the experiment's ledger comparison; only filled when debug endpoints are on. */
   attempts?: AttemptRecord[];
+  /** Absent when the cache is switched off. */
+  cache?: ResponseCache;
 }
 
 export interface RequestContext {
   requestId: string;
   scheduledAt: string;
   clientGone: AbortSignal;
+  /** The client's `x-gateway-cache` header: "on" makes a request cacheable whatever its temperature. */
+  cacheHeader?: string;
 }
 
 const RESERVATION_MARGIN_MS = 5000;
@@ -67,6 +76,18 @@ function refuse(res: ServerResponse, reason: Refusal, firstFailed: boolean, head
   const type = reason === "exhausted" ? "budget_exhausted" : "budget_busy";
   const why = reason === "exhausted" ? "today's token budget is spent" : "the budget is held by requests in flight";
   return sendJson(res, 429, errorBody(type, `${note}${why}`), { ...headers, "retry-after": String(retry) });
+}
+
+/** A stored answer. It cost nothing this time, so its usage is zero, matching what the budget was charged. */
+function sendCached(res: ServerResponse, ctx: RequestContext, request: MessagesRequest, cached: CachedResponse, headers: Record<string, string>) {
+  return sendJson(res, 200, {
+    id: `msg_${ctx.requestId}`,
+    type: "message",
+    model: request.model,
+    content: [{ type: "text", text: cached.text }],
+    stop_reason: "end_turn",
+    usage: { input_tokens: 0, output_tokens: 0 },
+  }, { "x-gateway-provider": cached.provider, ...headers });
 }
 
 /** Whether another provider might succeed where this attempt failed. */
@@ -96,7 +117,15 @@ export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequ
   const providers = config.fallback ? chain : chain.slice(0, 1);
   let attempts = 0;
   let lastFailure: Failure | null = null;
-  const headers = () => ({ "x-request-id": ctx.requestId, "x-gateway-attempts": String(attempts) });
+  const cacheEntry = deps.cache && !request.stream ? cacheKey(key.id, request) : null;
+  const cacheable = cacheEntry !== null && deterministic(request, ctx.cacheHeader);
+  const cacheHeaders: Record<string, string> = cacheable ? { "x-gateway-cache": "miss" } : {};
+  const headers = () => ({ "x-request-id": ctx.requestId, "x-gateway-attempts": String(attempts), ...cacheHeaders });
+
+  if (cacheable) {
+    const hit = await deps.cache!.get(cacheEntry);
+    if (hit) return sendCached(res, ctx, request, hit, { ...headers(), "x-gateway-cache": "hit" });
+  }
 
   for (const provider of providers) {
     if (Date.now() >= deadlineAt) break;
@@ -160,6 +189,7 @@ export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequ
       log("ok", used, used);
       if (ticket) breaker.recordSuccess(ticket);
       if (request.stream) return void res.end();
+      if (cacheEntry) await deps.cache!.set(cacheEntry, { text: result.text, usage: result.usage, provider });
       return sendJson(res, 200, {
         id: `msg_${ctx.requestId}`,
         type: "message",
@@ -193,6 +223,11 @@ export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequ
     }
   }
 
+  // Every provider failed (or was skipped): an answer stored for this same request beats an error.
+  if (cacheEntry) {
+    const stored = await deps.cache!.get(cacheEntry);
+    if (stored) return sendCached(res, ctx, request, stored, { ...headers(), "x-gateway-degraded": "cached" });
+  }
   if (Date.now() >= deadlineAt || (lastFailure?.kind === "timeout" && lastFailure.which === "deadline")) {
     return sendJson(res, 504, errorBody("timeout", "the request ran out of time"), headers());
   }

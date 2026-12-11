@@ -7,6 +7,7 @@ import { createMockProvider, type MockOptions } from "../mock/provider.ts";
 import { createKey, lookupKey } from "../src/auth.ts";
 import { Breakers } from "../src/breaker.ts";
 import { Budgets, CheckThenCharge } from "../src/budget.ts";
+import { ResponseCache } from "../src/cache.ts";
 import { loadConfig } from "../src/config.ts";
 import { RedisRateLimiter } from "../src/ratelimit.ts";
 import type { Redis } from "../src/redis.ts";
@@ -63,14 +64,15 @@ async function setup(options: { primary?: Partial<MockOptions>; secondary?: Part
     lookupKey: (raw) => lookupKey(redis, raw),
     limiter: new RedisRateLimiter(redis),
     attempts: [],
+    cache: config.cache ? new ResponseCache(redis, config.cacheTtlMs) : undefined,
   });
   const base = await listen(gateway);
   const { raw, key } = await createKey(redis, { name: "t", rpm: 6000, dailyTokens: options.dailyTokens ?? 10_000_000 });
   let n = 0;
-  const send = (body: Record<string, unknown> = {}, id = `req-${n++}`) =>
+  const send = (body: Record<string, unknown> = {}, id = `req-${n++}`, headers: Record<string, string> = {}, apiKey = raw) =>
     fetch(`${base}/v1/messages`, {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${raw}`, "x-request-id": id },
+      headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}`, "x-request-id": id, ...headers },
       body: JSON.stringify({ model: "fast", max_tokens: 64, messages: [{ role: "user", content: "Where is my parcel?" }], ...body }),
     });
   return { primary, secondary, breakers, budgets, key, base, send };
@@ -280,5 +282,88 @@ describe("budgets around each attempt", () => {
     const t = await setup({ dailyTokens: 50 });
     const res = await t.send();
     expect(res.status).toBe(400);
+  });
+});
+
+describe("the response cache", () => {
+  const deterministic = { temperature: 0 };
+
+  it("answers a repeated deterministic request from the cache, at no cost to the budget", async () => {
+    const t = await setup();
+    const first = await t.send(deterministic);
+    expect(first.headers.get("x-gateway-cache")).toBe("miss");
+    const firstBody = (await first.json()) as { content: { text: string }[] };
+    const spent = (await t.budgets.state(t.key.id)).spent;
+    const second = await t.send(deterministic);
+    expect(second.headers.get("x-gateway-cache")).toBe("hit");
+    const secondBody = (await second.json()) as { content: { text: string }[]; usage: unknown };
+    expect(secondBody.content[0]!.text).toBe(firstBody.content[0]!.text);
+    expect(secondBody.usage).toEqual({ input_tokens: 0, output_tokens: 0 });
+    expect(t.primary.records.size).toBe(1);
+    expect((await t.budgets.state(t.key.id)).spent).toBe(spent);
+  });
+
+  it("never serves one key's answer to another", async () => {
+    const t = await setup();
+    await (await t.send(deterministic)).json();
+    const other = await createKey(redis, { name: "other", rpm: 6000, dailyTokens: 10_000_000 });
+    const res = await t.send(deterministic, "other-1", {}, other.raw);
+    expect(res.headers.get("x-gateway-cache")).toBe("miss");
+    expect(t.primary.records.size).toBe(2);
+  });
+
+  it("doesn't serve sampled requests from the cache unless asked to", async () => {
+    const t = await setup();
+    await (await t.send({ temperature: 0.7 })).json();
+    const again = await t.send({ temperature: 0.7 });
+    expect(again.headers.get("x-gateway-cache")).toBeNull();
+    await again.json();
+    expect(t.primary.records.size).toBe(2);
+    const forced = await t.send({ temperature: 0.7 }, "forced", { "x-gateway-cache": "on" });
+    expect(forced.headers.get("x-gateway-cache")).toBe("hit");
+  });
+
+  it("doesn't cache streams", async () => {
+    const t = await setup();
+    await readStream(await t.send({ ...deterministic, stream: true }));
+    const again = await t.send({ ...deterministic, stream: true });
+    expect(again.headers.get("x-gateway-cache")).toBeNull();
+    await readStream(again);
+    expect(t.primary.records.size).toBe(2);
+  });
+
+  it("is off when switched off", async () => {
+    const t = await setup({ env: { CACHE: "off" } });
+    await (await t.send(deterministic)).json();
+    const again = await t.send(deterministic);
+    expect(again.headers.get("x-gateway-cache")).toBeNull();
+    expect(t.primary.records.size).toBe(2);
+  });
+});
+
+describe("degradation when every provider fails", () => {
+  // Both providers go down 300 ms into the run, by scheduled time.
+  const down = (runStartMs: number) => ({ runStartMs, faults: { outage: { fromMs: 300, toMs: 60_000, mode: "fast" as const } } });
+
+  it("serves a stored answer to the same request, marked degraded", async () => {
+    const now = Date.now();
+    const t = await setup({ primary: down(now), secondary: down(now) });
+    const before = await t.send({ temperature: 0.7 });
+    const text = ((await before.json()) as { content: { text: string }[] }).content[0]!.text;
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const res = await t.send({ temperature: 0.7 });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-gateway-degraded")).toBe("cached");
+    expect(((await res.json()) as { content: { text: string }[] }).content[0]!.text).toBe(text);
+  });
+
+  it("answers 503 with Retry-After when there's nothing stored", async () => {
+    const now = Date.now();
+    const t = await setup({ primary: down(now), secondary: down(now) });
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const res = await t.send({ temperature: 0.7, messages: [{ role: "user", content: "Something never asked before" }] });
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("1");
+    expect(res.headers.get("x-gateway-degraded")).toBeNull();
   });
 });

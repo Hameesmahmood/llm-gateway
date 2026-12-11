@@ -3,13 +3,14 @@
 //
 //   node tools/experiment.ts dry        a 20-second pass of every timeline combination, to test the checks
 //   node tools/experiment.ts batch      the timeline runs (3 seeds x 2 outages x 3 modes), then the
-//                                       budget, drain, limiter and overhead runs, one at a time
+//                                       budget, drain, limiter, cache and overhead runs, one at a time
 //   node tools/experiment.ts smoke      one short run with assertions, for CI
-//   node tools/experiment.ts <kind>     one kind alone: timeline, budget, drain, limiter, overhead, cache
+//   node tools/experiment.ts <kind>     one kind alone: timeline, budget, drain, limiter, cache, overhead
 //
 // Needs Redis (docker compose up -d). Results go to results/<kind>/<run>.json.gz, with one summary line
 // per run in results/index.jsonl. The commit is recorded with every run, and the tree must be clean.
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, openSync, appendFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -40,6 +41,8 @@ const MODES = {
 type Mode = keyof typeof MODES;
 type Outage = "fast" | "hang";
 
+/** Time for the processes of a run to start before its first request; the mocks need the start time up front. */
+const START_LEAD_MS = 8000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const args = process.argv.slice(2);
 const allowDirty = args.includes("--allow-dirty");
@@ -134,7 +137,8 @@ async function startStack(opts: {
     const port = GATEWAY_PORTS[n]!;
     procs.push(startProcess(`gateway-${n}`, "src/main.ts", {
       PORT: String(port), REDIS_URL, PROVIDERS, ALIASES: "fast=primary,secondary", DEBUG_ENDPOINTS: "on",
-      LIMITER: "redis", BUDGET_MODE: "reserve", ...opts.gatewayEnv,
+      // The cache is off unless a run turns it on: repeated prompts would otherwise never reach a provider.
+      LIMITER: "redis", BUDGET_MODE: "reserve", CACHE: "off", ...opts.gatewayEnv,
     }, opts.logDir));
     gateways.push(`http://127.0.0.1:${port}`);
   }
@@ -242,7 +246,7 @@ async function freshKey(ctx: Ctx, name: string, rpm = 1_000_000, dailyTokens = 1
 async function timeline(ctx: Ctx, opts: { seed: string; mode: Mode; outage: Outage; durationMs: number; outageFromMs: number; outageToMs: number; rate: number; kind?: string; maxLagMs?: number }) {
   const name = `${opts.seed}-${opts.outage}-${opts.mode}`;
   const kind = opts.kind ?? "timeline";
-  const startAt = Date.now() + 4000;
+  const startAt = Date.now() + START_LEAD_MS;
   const stack = await startStack({
     logDir: join(RESULTS, "logs", kind, name),
     seed: opts.seed,
@@ -346,7 +350,7 @@ async function budgetConcurrency(ctx: Ctx, opts: { budgetMode: "reserve" | "chec
 async function drain(ctx: Ctx, opts: { budgetMode: "reserve" | "check-then-charge"; rate: number; durationMs: number; limit: number }) {
   const name = opts.budgetMode;
   const seed = `drain-${opts.budgetMode}`;
-  const startAt = Date.now() + 4000;
+  const startAt = Date.now() + START_LEAD_MS;
   const stack = await startStack({
     logDir: join(RESULTS, "logs", "drain", name), seed, startAt,
     mockFaults: { primary: NO_FAULTS, secondary: NO_FAULTS },
@@ -376,7 +380,7 @@ async function drain(ctx: Ctx, opts: { budgetMode: "reserve" | "check-then-charg
 async function limiter(ctx: Ctx, opts: { mode: "redis" | "local"; rpm: number; rate: number; durationMs: number }) {
   const name = opts.mode;
   const seed = `limiter-${opts.mode}`;
-  const startAt = Date.now() + 4000;
+  const startAt = Date.now() + START_LEAD_MS;
   const stack = await startStack({
     logDir: join(RESULTS, "logs", "limiter", name), seed, startAt,
     mockFaults: { primary: NO_FAULTS, secondary: NO_FAULTS },
@@ -479,18 +483,81 @@ async function overhead(ctx: Ctx, opts: { count: number; rate: number }) {
   }
 }
 
+/**
+ * A workload where a share of requests repeat an earlier prompt, deterministic and non-streamed, with the
+ * cache on and off. Hits, tokens the providers billed, and latency for hits and misses.
+ */
+async function cacheSavings(ctx: Ctx, opts: { cache: "on" | "off"; rate: number; durationMs: number; repeatShare: number }) {
+  const name = `cache-${opts.cache}`;
+  const seed = "cache";
+  const count = Math.floor((opts.durationMs / 1000) * opts.rate);
+  // Request i repeats an earlier request's prompt with probability repeatShare; source[i] is the request
+  // whose prompt it carries.
+  const u = (i: number, salt: string) => createHash("sha256").update(`${seed}|${i}|${salt}`).digest().readUInt32BE(0) / 2 ** 32;
+  const source: number[] = [];
+  for (let i = 0; i < count; i++) source.push(i > 0 && u(i, "repeat") < opts.repeatShare ? source[Math.floor(u(i, "which") * i)]! : i);
+  const startAt = Date.now() + START_LEAD_MS;
+  const stack = await startStack({
+    logDir: join(RESULTS, "logs", "cache", name), seed, startAt,
+    mockFaults: { primary: NO_FAULTS, secondary: NO_FAULTS },
+    gatewayEnv: { ...MODES["fallback-breaker"], CACHE: opts.cache },
+  });
+  try {
+    const { raw, key } = await freshKey(ctx, `exp-${name}`);
+    const requests = await runLoad({
+      targets: stack.gateways, apiKey: raw, ratePerSecond: opts.rate, durationMs: opts.durationMs, startAt, seed,
+      streamShare: 0, temperature: 0, prompt: (i) => `Question ${source[i]}: summarise the ledger for batch ${source[i]! % 97}.`,
+    });
+    const end = await readEnd(stack, key.id, ctx.budgets);
+    const problems = ledgerChecks({ requests, expected: count, ...end });
+    // A repeat sent before the first request with its prompt had finished can't hit: nothing coalesces
+    // identical requests in flight.
+    const firstDone = new Map<number, number>();
+    for (const r of requests) if (!firstDone.has(source[r.i]!)) firstDone.set(source[r.i]!, r.scheduledMs + r.totalMs);
+    const repeats = requests.filter((r) => source[r.i] !== r.i);
+    const hits = requests.filter((r) => r.cache === "hit");
+    const misses = requests.filter((r) => r.cache === "miss");
+    const summary = {
+      valid: problems.length === 0, problems, ...ctx.prov, cache: opts.cache, repeatShare: opts.repeatShare,
+      requests: count, repeats: repeats.length, hits: hits.length,
+      repeatsInFlight: repeats.filter((r) => r.scheduledMs < firstDone.get(source[r.i]!)!).length,
+      tokensBilled: Object.values(end.stats).reduce((sum, st) => sum + billed(st), 0),
+      spent: end.budget.spent,
+      hitP50Ms: quantile(hits.map((r) => r.totalMs), 0.5), missP50Ms: quantile(misses.map((r) => r.totalMs), 0.5),
+      allP50Ms: quantile(requests.map((r) => r.totalMs), 0.5),
+    };
+    save("cache", name, { config: { ...opts, seed, startAt, source }, provenance: ctx.prov, requests, ...end }, summary);
+    return summary;
+  } finally {
+    await stack.stop();
+  }
+}
+
 // ---------- the batches ----------
 
 const SEEDS = ["seed-1", "seed-2", "seed-3"];
 const FULL = { durationMs: 90_000, outageFromMs: 30_000, outageToMs: 60_000, rate: 20 };
 const DRY = { durationMs: 20_000, outageFromMs: 5_000, outageToMs: 12_000, rate: 20 };
 
+/** One retry for a run that couldn't start; a second failure is recorded and the batch goes on. */
+async function withRetry(name: string, run: () => Promise<unknown>): Promise<void> {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await run();
+      return;
+    } catch (error) {
+      console.error(`${name}: attempt ${attempt} failed: ${(error as Error).message}`);
+      if (attempt === 2) appendFileSync(join(RESULTS, "index.jsonl"), JSON.stringify({ name, valid: false, problems: [`didn't run: ${(error as Error).message}`] }) + "\n");
+    }
+  }
+}
+
 async function timelines(ctx: Ctx, shape: typeof FULL, seeds: string[], kind: string) {
   // Interleaved: every combination with one seed, then the next seed, so drift doesn't line up with a mode.
   for (const seed of seeds) {
     for (const outage of ["fast", "hang"] as const) {
       for (const mode of Object.keys(MODES) as Mode[]) {
-        await timeline(ctx, { seed, mode, outage, ...shape, kind });
+        await withRetry(`${kind}/${seed}-${outage}-${mode}`, () => timeline(ctx, { seed, mode, outage, ...shape, kind }));
       }
     }
   }
@@ -509,6 +576,9 @@ const others = {
   },
   limiter: async (ctx: Ctx) => {
     for (const mode of ["redis", "local"] as const) await limiter(ctx, { mode, rpm: 600, rate: 40, durationMs: 40_000 });
+  },
+  cache: async (ctx: Ctx) => {
+    for (const cache of ["on", "off"] as const) await cacheSavings(ctx, { cache, rate: 10, durationMs: 60_000, repeatShare: 0.5 });
   },
   overhead: async (ctx: Ctx) => void (await overhead(ctx, { count: 300, rate: 10 })),
 };
@@ -533,7 +603,7 @@ async function main() {
       }
     } else if (command === "batch") {
       await timelines(ctx, FULL, SEEDS, "timeline");
-      for (const run of Object.values(others)) await run(ctx);
+      for (const [kind, run] of Object.entries(others)) await withRetry(kind, () => run(ctx));
     } else if (command in others) {
       await others[command as keyof typeof others](ctx);
     } else {

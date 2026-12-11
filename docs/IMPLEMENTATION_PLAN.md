@@ -223,6 +223,20 @@ compared with both.
   every request skipped the recovered primary, until it ended. A first token says the provider is
   answering, which is what the probe asks. (Test added.)
 
+**The cache, as built (Friday).** Every successful non-streamed response is stored for an hour, keyed by
+the API key's id, the alias, the messages and the parameters. It's served as a hit only to a
+deterministic request (temperature 0, or `x-gateway-cache: on`), and costs nothing against the budget
+(the hit's `usage` is zero, matching the charge). When every provider fails, a stored answer to the same
+request is served with `x-gateway-degraded: cached`, sampled or not, before falling back to 503; that
+is what the degraded path adds over a hit, since a deterministic miss has nothing stored. A Redis
+failure makes a lookup a miss and skips a store. Identical requests in flight aren't coalesced, so a
+repeat sent before the first copy finishes misses; the cache-savings run counts them. Streams are
+neither cached nor degraded. Every other experiment runs with the cache off.
+
+**The batch's machine.** The first attempt at the batch stalled because the laptop went into idle sleep
+on battery (a 9-minute freeze in the middle of a run; the send-lag check caught it). The batch runs
+under `caffeinate`, and any run with a frozen generator is marked invalid.
+
 **How the timeline is reported.** At 20 requests a second, a second holds about 10 streams, so a
 per-second p95 is noise: success and p50 are reported per second, and p95 per phase (before, the first
 2 seconds of the outage, the rest of it, after), pooled across the three repeats. Streams are timed to

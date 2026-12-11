@@ -72,7 +72,8 @@ async function messages(deps: Deps, req: IncomingMessage, res: ServerResponse): 
   });
   const requestId = String(req.headers["x-request-id"] ?? newRequestId());
   const scheduledAt = String(req.headers["x-scheduled-at"] ?? Date.now());
-  await route(deps, key, parsed.request, { requestId, scheduledAt, clientGone: gone.signal }, res);
+  const cacheHeader = req.headers["x-gateway-cache"] as string | undefined;
+  await route(deps, key, parsed.request, { requestId, scheduledAt, clientGone: gone.signal, cacheHeader }, res);
 }
 
 export function createGateway(deps: Deps): Server {
