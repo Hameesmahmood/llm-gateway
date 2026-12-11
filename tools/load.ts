@@ -63,6 +63,7 @@ export function streams(seed: string, id: string, share: number): boolean {
 }
 
 const now = () => performance.timeOrigin + performance.now();
+const SPIN_MS = 20;
 
 async function one(options: LoadOptions, i: number, scheduledAt: number): Promise<RequestResult> {
   const id = `${options.idPrefix ?? "r"}${i}`;
@@ -148,11 +149,12 @@ export async function runLoad(options: LoadOptions): Promise<RequestResult[]> {
   const pending: Promise<RequestResult>[] = [];
   for (let i = 0; i < count; i++) {
     const scheduledAt = options.startAt + i * gap;
-    // Sleep until just before the send time, then spin the last millisecond: setTimeout alone is
-    // late by a millisecond or more, and the lag is recorded.
-    const wait = scheduledAt - now() - 1;
+    // Sleep until shortly before the send time, then spin the rest. setTimeout alone is late by a
+    // millisecond or more, and macOS coalesces long timers by tens of milliseconds: at 10 requests a
+    // second, a 1 ms margin left a few sends 15 to 45 ms late. The lag is recorded either way.
+    const wait = scheduledAt - now() - SPIN_MS;
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    while (now() < scheduledAt) { /* the last millisecond */ }
+    while (now() < scheduledAt) { /* the last few milliseconds */ }
     pending.push(one(options, i, scheduledAt));
   }
   return Promise.all(pending);

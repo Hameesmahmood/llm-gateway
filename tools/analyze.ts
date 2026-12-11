@@ -1,0 +1,161 @@
+// Summarises the experiment's results into results/summary.json, and prints the headline tables.
+//   node tools/analyze.ts [results dir]
+// Only runs marked valid are used; invalid ones are listed with their problems.
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import type { RequestResult } from "./load.ts";
+
+const dir = process.argv[2] ?? join(import.meta.dirname, "..", "results");
+
+interface MockRecord { fault: string; inputTokensBilled: number; outputTokensBilled: number; completed: boolean; disconnected: boolean }
+interface AttemptRecord { requestId: string; provider: string; outcome: string; charged: number; seen: number; committed: boolean }
+interface Transition { provider: string; from: string; to: string; at: number }
+interface TimelineRun {
+  config: { seed: string; mode: string; outage: string; outageFromMs: number; outageToMs: number; durationMs: number; startAt: number };
+  requests: RequestResult[];
+  stats: Record<string, Record<string, MockRecord>>;
+  attempts: AttemptRecord[];
+  transitions: Transition[];
+  budget: { spent: number; reserved: number };
+}
+
+const load = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(file)).toString("utf8")) as T;
+const index = readFileSync(join(dir, "index.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { kind: string; name: string; file?: string; valid: boolean; problems: string[] });
+
+function q(values: number[], p: number): number | null {
+  if (!values.length) return null;
+  const s = [...values].sort((a, b) => a - b);
+  return Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))]! * 10) / 10;
+}
+const share = (part: number, whole: number) => (whole ? Math.round((part / whole) * 1000) / 1000 : null);
+
+// A run that was rerun counts by its latest attempt; earlier ones are listed as superseded, never dropped.
+const latest = new Map<string, (typeof index)[number]>();
+for (const r of index) latest.set(`${r.kind}/${r.name}`, r);
+const current = [...latest.values()];
+const superseded = index.filter((r) => latest.get(`${r.kind}/${r.name}`) !== r);
+const invalid = current.filter((r) => !r.valid);
+const valid = (kind: string) => current.filter((r) => r.kind === kind && r.valid && r.file);
+
+// ---------- timeline ----------
+
+const PHASES = [
+  { name: "before", from: 10_000, to: 30_000 },
+  { name: "outage, first 2 s", from: 30_000, to: 32_000 },
+  { name: "outage, rest", from: 32_000, to: 60_000 },
+  { name: "after, first 7 s", from: 60_000, to: 67_000 },
+  { name: "after, rest", from: 67_000, to: 90_000 },
+];
+
+const timeline: Record<string, unknown>[] = [];
+const perSecond: Record<string, unknown>[] = [];
+const groups = new Map<string, TimelineRun[]>();
+for (const entry of valid("timeline")) {
+  const run = load<TimelineRun>(join(dir, "..", entry.file!));
+  const key = `${run.config.outage}|${run.config.mode}`;
+  groups.set(key, [...(groups.get(key) ?? []), run]);
+}
+
+for (const [key, runs] of [...groups].sort()) {
+  const [outage, mode] = key.split("|");
+  const all = runs.flatMap((run) => run.requests.map((r) => ({ ...r, seed: run.config.seed })));
+  const phases = PHASES.map((ph) => {
+    const rs = all.filter((r) => r.scheduledMs >= ph.from && r.scheduledMs < ph.to);
+    const streams = rs.filter((r) => r.stream && r.ok && r.ttftMs !== null);
+    const json = rs.filter((r) => !r.stream && r.ok);
+    // The spread across seeds: each seed's success rate in this phase.
+    const bySeed = runs.map((run) => {
+      const x = run.requests.filter((r) => r.scheduledMs >= ph.from && r.scheduledMs < ph.to);
+      return share(x.filter((r) => r.ok).length, x.length);
+    });
+    return {
+      phase: ph.name, requests: rs.length,
+      success: share(rs.filter((r) => r.ok).length, rs.length), successBySeed: bySeed,
+      streamSuccess: share(rs.filter((r) => r.stream && r.ok).length, rs.filter((r) => r.stream).length),
+      jsonSuccess: share(rs.filter((r) => !r.stream && r.ok).length, rs.filter((r) => !r.stream).length),
+      ttftP50: q(streams.map((r) => r.ttftMs!), 0.5), ttftP95: q(streams.map((r) => r.ttftMs!), 0.95),
+      jsonP50: q(json.map((r) => r.totalMs), 0.5), jsonP95: q(json.map((r) => r.totalMs), 0.95),
+    };
+  });
+
+  const perRun = runs.map((run) => {
+    const sched = new Map(run.requests.map((r) => [r.id, r.scheduledMs]));
+    const { outageFromMs: from, outageToMs: to } = run.config;
+    const primaryInside = run.attempts.filter((a) => a.provider === "primary" && sched.get(a.requestId)! >= from && sched.get(a.requestId)! < to);
+    const rel = (t: Transition) => Math.round(t.at - run.config.startAt) / 1000;
+    const opened = run.transitions.find((t) => t.to === "open" && t.at - run.config.startAt >= from - 1000);
+    const closed = run.transitions.find((t) => t.to === "closed" && t.at - run.config.startAt >= to);
+    // Billing: what the mocks billed for attempts the gateway didn't use, and the two ledgers.
+    let billed = 0, wasted = 0, seen = 0;
+    for (const a of run.attempts) {
+      const rec = run.stats[a.provider]?.[a.requestId];
+      const b = rec ? rec.inputTokensBilled + rec.outputTokensBilled : 0;
+      billed += b;
+      if (a.outcome !== "ok") wasted += b;
+      seen += a.seen;
+    }
+    return {
+      seed: run.config.seed,
+      primaryAttemptsInside: primaryInside.length,
+      primaryTimeoutsInside: primaryInside.filter((a) => a.outcome.startsWith("timeout")).length,
+      openedAtS: opened ? rel(opened) : null,
+      closedAfterOutageS: closed ? Math.round((rel(closed) - to / 1000) * 100) / 100 : null,
+      probes: run.transitions.filter((t) => t.to === "half_open").length,
+      transitions: run.transitions.map((t) => `${t.to}@${rel(t)}`),
+      billed, wasted, wastedShare: share(wasted, billed),
+      charged: run.budget.spent, overcharge: run.budget.spent - billed,
+      // The "received plus input estimate" rule for abandoned attempts: what it would have charged.
+      receivedRuleCharge: seen, receivedRuleUndercount: Math.max(0, billed - seen),
+      failuresOutside: Object.entries(
+        run.requests.filter((r) => !r.ok && (r.scheduledMs < from || r.scheduledMs >= to) && r.scheduledMs >= 10_000)
+          .reduce<Record<string, number>>((m, r) => ({ ...m, [`${r.stream ? "stream" : "json"}:${r.errorType}`]: (m[`${r.stream ? "stream" : "json"}:${r.errorType}`] ?? 0) + 1 }), {}),
+      ),
+    };
+  });
+  timeline.push({ outage, mode, runs: runs.length, phases, perRun });
+
+  // Per second, pooled across seeds: success and p50 (p95 per second is noise at ~10 streams a second).
+  for (let s = 0; s < 90; s++) {
+    const rs = all.filter((r) => r.scheduledMs >= s * 1000 && r.scheduledMs < (s + 1) * 1000);
+    const streams = rs.filter((r) => r.stream && r.ok && r.ttftMs !== null);
+    perSecond.push({ outage, mode, second: s, success: share(rs.filter((r) => r.ok).length, rs.length), ttftP50: q(streams.map((r) => r.ttftMs!), 0.5), requests: rs.length });
+  }
+}
+
+// ---------- the rest ----------
+
+const summaries = (kind: string) => current.filter((r) => r.kind === kind);
+const out = {
+  invalid,
+  superseded: superseded.map((r) => ({ kind: r.kind, name: r.name, valid: r.valid, problems: r.problems })),
+  timeline,
+  perSecond,
+  budget: summaries("budget"),
+  drain: summaries("drain"),
+  limiter: summaries("limiter"),
+  cache: summaries("cache"),
+  overhead: summaries("overhead"),
+};
+writeFileSync(join(dir, "summary.json"), JSON.stringify(out, null, 2));
+
+// ---------- print ----------
+
+console.log(`superseded by a rerun: ${superseded.map((r) => `${r.kind}/${r.name}${r.valid ? "" : " (invalid)"}`).join(", ") || "none"}`);
+console.log(`invalid runs: ${invalid.length}`);
+for (const r of invalid) console.log(`  ${r.kind}/${r.name}: ${r.problems.join("; ")}`);
+for (const t of timeline as any[]) {
+  console.log(`\n${t.outage} outage, ${t.mode} (${t.runs} runs)`);
+  for (const p of t.phases) {
+    console.log(`  ${p.phase.padEnd(18)} success ${p.success} [${p.successBySeed.join(", ")}]  stream ttft p50/p95 ${p.ttftP50}/${p.ttftP95}  json p50/p95 ${p.jsonP50}/${p.jsonP95}`);
+  }
+  for (const r of t.perRun) {
+    console.log(`  ${r.seed}: primary inside ${r.primaryAttemptsInside} (${r.primaryTimeoutsInside} timeouts), opened ${r.openedAtS}, closed +${r.closedAfterOutageS}s, probes ${r.probes}; wasted ${r.wastedShare}, overcharge ${r.overcharge}, received-rule undercount ${r.receivedRuleUndercount}`);
+  }
+}
+for (const kind of ["budget", "drain", "limiter", "cache", "overhead"]) {
+  for (const r of summaries(kind) as any[]) {
+    const { kind: _k, name, file: _f, commit: _c, dirty: _d, node: _n, startedAt: _s, problems, ...rest } = r;
+    console.log(`\n${kind}/${name}${r.valid ? "" : " (INVALID: " + problems.join("; ") + ")"}: ${JSON.stringify(rest)}`);
+  }
+}
