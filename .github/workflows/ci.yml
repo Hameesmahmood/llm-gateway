@@ -22,3 +22,25 @@ jobs:
         run: npm run typecheck
       - name: Tests (real Redis via Testcontainers; mock providers only, no API keys)
         run: npm test
+
+  smoke:
+    # One short fault-injection run end to end: a hanging outage on the primary, with fallback and the
+    # breaker on, and every ledger check the full experiment uses.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6381:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Smoke run (mock providers, no API keys)
+        run: npm run smoke

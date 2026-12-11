@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "mock": "node mock/main.ts",
-    "create-key": "node tools/create-key.ts"
+    "create-key": "node tools/create-key.ts",
+    "experiment": "node tools/experiment.ts",
+    "smoke": "node tools/experiment.ts smoke"
   },
   "dependencies": {
     "redis": "^6.4.0"

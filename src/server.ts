@@ -92,6 +92,9 @@ export function createGateway(deps: Deps): Server {
       if (deps.config.debug && req.method === "GET" && path === "/debug/breakers") {
         return json(res, 200, { transitions: deps.breakers.transitions });
       }
+      if (deps.config.debug && req.method === "GET" && path === "/debug/attempts") {
+        return json(res, 200, { attempts: deps.attempts ?? [] });
+      }
       return json(res, 404, errorBody("not_found", `No route for ${req.method} ${path}`));
     } catch (error) {
       // Every failure ends the response: a thrown error must never leave a socket hanging.

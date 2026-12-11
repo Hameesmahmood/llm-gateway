@@ -19,11 +19,25 @@ import { formatEvent } from "./sse.ts";
 import { estimateInputTokens } from "./tokens.ts";
 import { type AttemptResult, attempt, type Failure } from "./upstream.ts";
 
+/** One attempt at one provider, as the gateway saw and charged it; kept only with debug endpoints on. */
+export interface AttemptRecord {
+  requestId: string;
+  provider: string;
+  outcome: string;
+  /** What the budget was charged for this attempt. */
+  charged: number;
+  /** Tokens the provider reported (on success), or estimated from the text received before a failure. */
+  seen: number;
+  committed: boolean;
+}
+
 export interface RouterDeps {
   config: Config;
   breakers: Breakers;
   budgets: Budgets;
   checkThenCharge: CheckThenCharge;
+  /** Every attempt, for the experiment's ledger comparison; only filled when debug endpoints are on. */
+  attempts?: AttemptRecord[];
 }
 
 export interface RequestContext {
@@ -122,6 +136,10 @@ export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequ
       attemptMs: config.timeouts.attemptMs,
       deadlineAt,
       clientGone: ctx.clientGone,
+      // A half-open probe is decided at the provider's first token: it's answering again. Waiting for the
+      // end would hold the breaker half-open, with every request skipping a healthy provider, for as long
+      // as one slow stream takes (14 seconds in a dry run). Its later outcome is then stale and ignored.
+      onFirstEvent: ticket?.probe ? () => breaker.recordSuccess(ticket) : undefined,
       forward: request.stream
         ? (raw) => {
             if (!opened) {
@@ -133,8 +151,13 @@ export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequ
         : undefined,
     });
 
+    const log = (outcome: string, charged: number, seen: number) =>
+      deps.attempts?.push({ requestId: ctx.requestId, provider, outcome, charged, seen, committed: result.committed });
+
     if (result.ok) {
-      await settle(result.usage.input_tokens + result.usage.output_tokens);
+      const used = result.usage.input_tokens + result.usage.output_tokens;
+      await settle(used);
+      log("ok", used, used);
       if (ticket) breaker.recordSuccess(ticket);
       if (request.stream) return void res.end();
       return sendJson(res, 200, {
@@ -150,7 +173,11 @@ export async function route(deps: RouterDeps, key: ApiKey, request: MessagesRequ
     const failure = result.failure;
     lastFailure = failure;
     const nothingGenerated = failure.kind === "status" || failure.kind === "connect";
-    await settle(nothingGenerated ? 0 : amount);
+    const charged = nothingGenerated ? 0 : amount;
+    await settle(charged);
+    // What a "received plus input estimate" rule would have charged, kept beside the real charge.
+    const seen = nothingGenerated ? 0 : estimateInputTokens(request.messages) + Math.ceil(result.received.length / 4);
+    log(failure.kind === "timeout" ? `timeout_${failure.which}` : failure.kind === "status" ? `status_${failure.status}` : failure.kind, charged, seen);
     if (ticket) {
       if (failure.kind === "client_gone" || (failure.kind === "status" && !failure.retryable)) breaker.release(ticket);
       else breaker.recordFailure(ticket);

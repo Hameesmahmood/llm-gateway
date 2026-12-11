@@ -20,6 +20,7 @@ const server = createGateway({
   breakers: new Breakers(config.breaker.failures, config.breaker.openMs),
   budgets: new Budgets(redis),
   checkThenCharge: new CheckThenCharge(redis),
+  attempts: config.debug ? [] : undefined,
 });
 server.listen(config.port, () =>
   console.log(`gateway on :${config.port}`, JSON.stringify({ fallback: config.fallback, breaker: config.breakerEnabled, limiter: config.limiter, budget: config.budgetMode })),

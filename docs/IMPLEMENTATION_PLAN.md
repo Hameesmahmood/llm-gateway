@@ -199,6 +199,41 @@ primary, and the breaker's state changes. Each of the three modes runs against b
 The gap between the two outage modes is itself a result: against fast failures the breaker mainly saves
 load on the struggling provider; against hangs it saves latency.
 
+**Revised before the full runs (Friday, after a 20-second dry run of every combination).** The table
+above is the first guess and stays as written; these replace it where they differ, and the results are
+compared with both.
+
+- **Requests that reach the dead primary before the trip are not about 5.** Failures are counted when
+  attempts end, and requests sent before the outage keep finishing successfully for up to about 1.5
+  seconds, each resetting the consecutive count. Hanging outage: about rate × first-token timeout plus
+  that delay, so 20 × 1 s + a few, roughly 25 (dry run: 27). Fast outage: the failures are instant, so
+  it's the in-flight successes alone, roughly 10 to 20 (dry run: 15, against 5 guessed). A failure-rate
+  window would trip sooner; it isn't built, and this is reported as what consecutive counting costs
+  under concurrency.
+- **Probes:** every 5 seconds against a fast outage; every 6 against a hanging one (5 s open, then the
+  probe waits out its 1 s timeout).
+- **After the outage ends,** the primary gets traffic again only at the next probe: up to 5 seconds
+  later (fast) or 6 (hanging). Until then every request goes to the secondary alone, with no fallback
+  behind it, so success dips to the secondary's own rate.
+- **Success inside the window with fallback is about 0.9, not 1:** the secondary's own background
+  faults have nothing behind them (dry run: 0.91). Without fallback, success outside the window is
+  about 0.86, the primary's background faults unrescued.
+- **Changed after the dry run: the half-open probe is decided at its first token.** In the dry run the
+  probe after a hanging outage was a slow stream that ran 14 seconds; the breaker stayed half-open, and
+  every request skipped the recovered primary, until it ended. A first token says the provider is
+  answering, which is what the probe asks. (Test added.)
+
+**How the timeline is reported.** At 20 requests a second, a second holds about 10 streams, so a
+per-second p95 is noise: success and p50 are reported per second, and p95 per phase (before, the first
+2 seconds of the outage, the rest of it, after), pooled across the three repeats. Streams are timed to
+their first `content_block_delta`; non-streamed requests by total time, separately. Every run is
+checked before it counts: every scheduled request answered exactly once, no gateway 429s or 500s,
+breaker transitions present only with the breaker on, every attempt the gateway logged found at the
+mock it names and nothing else there, the budget's spend equal to the attempts' charges and at least
+what the mocks billed, and the generator's send lag under 5 ms at p99. Modes are interleaved within each
+seed. The budget, drain, two-instance limiter and overhead runs follow in the same batch, from the same
+commit.
+
 **Also measured:**
 
 - **Failures fallback can't rescue:** streams the mock breaks after the first chunk. Expected: success
@@ -276,7 +311,9 @@ Stack: TypeScript on Node 22 with native type stripping (no build step), TypeScr
 - **Thursday:** routing, timeouts, fallback, the breaker, streaming, with budgets reserved and settled
   around each call. (Also the weekly open-source hour, moved from Wednesday.)
 - **Friday:** the cache (non-streamed responses), degradation, the load generator, the CI smoke run,
-  and every experiment run: 3 modes × 2 outage modes × 3 repeats, about 90 seconds each.
+  and every experiment run: 3 modes × 2 outage modes × 3 repeats, about 90 seconds each. The load
+  generator, runner and a dry run first; the batch then runs from a pinned worktree while the cache and
+  degradation are built, and only the cache-savings run uses the later commit.
 - **Saturday:** results, chart, README, explain test, independent review.
 - **Sunday:** ship.
 

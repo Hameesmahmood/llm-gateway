@@ -2,8 +2,9 @@
 //
 // Closed: requests go through, and consecutive failures are counted. After `failures` in a row it opens:
 // requests skip the provider for `openMs`. Then exactly one half-open probe is let through; requests
-// arriving while it's in flight skip to the fallback. The probe's result closes the breaker or opens it
-// for another `openMs`. Shared state in Redis would make every instance trip together, at the cost of a
+// arriving while it's in flight skip to the fallback. The probe's first token closes the breaker (the
+// router reports it then, not at the end of a possibly slow stream); its failure opens it for another
+// `openMs`. Shared state in Redis would make every instance trip together, at the cost of a
 // Redis round trip on every attempt and a shared point of failure; per instance, each trips a little
 // later and keeps working if Redis is slow.
 //

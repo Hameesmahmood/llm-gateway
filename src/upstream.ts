@@ -26,7 +26,8 @@ export interface Usage {
 
 export type AttemptResult =
   | { ok: true; usage: Usage; text: string; committed: boolean }
-  | { ok: false; failure: Failure; committed: boolean };
+  /** `received` is the text that arrived before the failure, for the ledger comparison. */
+  | { ok: false; failure: Failure; committed: boolean; received: string };
 
 export interface AttemptOptions {
   url: string;
@@ -43,6 +44,8 @@ export interface AttemptOptions {
    * response: from then on there's no fallback, and the attempt limit no longer applies.
    */
   forward?: (raw: string) => void;
+  /** Called once, when the provider's first event arrives and isn't an error: it's answering. */
+  onFirstEvent?: () => void;
 }
 
 type Reason = Extract<Failure, { kind: "timeout" }>["which"] | "client_gone";
@@ -51,6 +54,7 @@ export async function attempt(options: AttemptOptions): Promise<AttemptResult> {
   const controller = new AbortController();
   let reason: Reason | null = null;
   let committed = false;
+  let text = "";
   const timers = new Map<string, NodeJS.Timeout>();
   const stop = (why: Reason) => {
     if (reason) return;
@@ -64,7 +68,7 @@ export async function attempt(options: AttemptOptions): Promise<AttemptResult> {
   const disarm = (name: Reason) => clearTimeout(timers.get(name));
   const onClientGone = () => stop("client_gone");
 
-  const failed = (failure: Failure): AttemptResult => ({ ok: false, failure, committed });
+  const failed = (failure: Failure): AttemptResult => ({ ok: false, failure, committed, received: text });
   const fromReason = (): AttemptResult =>
     reason === "client_gone" ? failed({ kind: "client_gone" }) : failed({ kind: "timeout", which: reason as Exclude<Reason, "client_gone"> });
 
@@ -95,7 +99,6 @@ export async function attempt(options: AttemptOptions): Promise<AttemptResult> {
     const parser = new SseParser();
     const decoder = new TextDecoder();
     const reader = res.body!.getReader();
-    let text = "";
     let input = 0;
     let usage: Usage | null = null;
     let started = false;
@@ -120,6 +123,7 @@ export async function attempt(options: AttemptOptions): Promise<AttemptResult> {
             if (!first) return failed({ kind: "dropped" });
             return failed({ kind: "status", status: 502, retryable: true, message: data.error?.message ?? "provider error" });
           }
+          if (first) options.onFirstEvent?.();
           if (options.forward) {
             if (!committed) {
               committed = true;

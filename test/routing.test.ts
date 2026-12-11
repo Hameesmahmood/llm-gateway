@@ -62,6 +62,7 @@ async function setup(options: { primary?: Partial<MockOptions>; secondary?: Part
     pingRedis: async () => {},
     lookupKey: (raw) => lookupKey(redis, raw),
     limiter: new RedisRateLimiter(redis),
+    attempts: [],
   });
   const base = await listen(gateway);
   const { raw, key } = await createKey(redis, { name: "t", rpm: 6000, dailyTokens: options.dailyTokens ?? 10_000_000 });
@@ -175,6 +176,19 @@ describe("the circuit breaker", () => {
     expect(states.transitions.map((x) => x.to)).toEqual(["open", "half_open", "closed"]);
   });
 
+  it("closes at the probe's first token, without waiting for a slow stream to finish", async () => {
+    // A fast outage for 300 ms, then every request is slow: 60 ms a chunk, about 800 ms in all.
+    const t = await setup({ primary: { runStartMs: Date.now(), faults: { outage: { fromMs: 0, toMs: 300, mode: "fast" }, slow: 1 } } });
+    for (let i = 0; i < 3; i++) await t.send();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const probe = await t.send({ stream: true });
+    expect(probe.headers.get("x-gateway-provider")).toBe("primary");
+    const states = (await (await fetch(`${t.base}/debug/breakers`)).json()) as { transitions: { to: string }[] };
+    expect(states.transitions.map((x) => x.to)).toEqual(["open", "half_open", "closed"]);
+    expect(t.primary.records.get("req-3")!.completed).toBe(false); // still streaming
+    expect((await readStream(probe)).at(-1)).toBe("message_stop");
+  });
+
   it("when switched off, keeps sending every request to the failing primary", async () => {
     const t = await setup({ primary: { faults: { error: 1 } }, env: { BREAKER: "off" } });
     for (let i = 0; i < 8; i++) await t.send();
@@ -221,6 +235,17 @@ describe("budgets around each attempt", () => {
     const body = (await res.json()) as { usage: { input_tokens: number; output_tokens: number } };
     const state = await t.budgets.state(t.key.id);
     expect(state).toEqual({ spent: body.usage.input_tokens + body.usage.output_tokens, reserved: 0 });
+  });
+
+  it("logs every attempt with what it was charged, for the ledger comparison", async () => {
+    const t = await setup({ primary: { faults: { error: 1 } } });
+    const res = await t.send({}, "logged");
+    const body = (await res.json()) as { usage: { input_tokens: number; output_tokens: number } };
+    const { attempts } = (await (await fetch(`${t.base}/debug/attempts`)).json()) as { attempts: { provider: string; outcome: string; charged: number }[] };
+    expect(attempts.map(({ provider, outcome, charged }) => ({ provider, outcome, charged }))).toEqual([
+      { provider: "primary", outcome: "status_500", charged: 0 },
+      { provider: "secondary", outcome: "ok", charged: body.usage.input_tokens + body.usage.output_tokens },
+    ]);
   });
 
   it("charges an abandoned attempt its full reservation, and nothing for a fast failure", async () => {
