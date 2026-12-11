@@ -128,7 +128,8 @@ for (const [key, runs] of [...groups].sort()) {
 const summaries = (kind: string) => current.filter((r) => r.kind === kind);
 const out = {
   invalid,
-  superseded: superseded.map((r) => ({ kind: r.kind, name: r.name, valid: r.valid, problems: r.problems })),
+  // Before per-attempt files, a rerun overwrote the raw file of the attempt before it.
+  superseded: superseded.map((r) => ({ kind: r.kind, name: r.name, valid: r.valid, problems: r.problems, rawKept: index.filter((x) => x.file === r.file).at(-1) === r })),
   timeline,
   perSecond,
   budget: summaries("budget"),

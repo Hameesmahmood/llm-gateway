@@ -11,7 +11,7 @@
 // per run in results/index.jsonl. The commit is recorded with every run, and the tree must be clean.
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, openSync, appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, openSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { gzipSync } from "node:zlib";
@@ -163,10 +163,13 @@ function quantile(values: number[], q: number): number | null {
 const rate = (part: number, whole: number) => (whole === 0 ? null : Math.round((part / whole) * 1000) / 1000);
 
 function save(kind: string, name: string, data: Record<string, unknown>, summary: Record<string, unknown>): void {
-  const file = join(RESULTS, kind, `${name}.json.gz`);
+  // A rerun never overwrites an earlier attempt's raw data: each attempt gets its own file.
+  let base = name;
+  for (let n = 2; existsSync(join(RESULTS, kind, `${base}.json.gz`)); n++) base = `${name}.${n}`;
+  const file = join(RESULTS, kind, `${base}.json.gz`);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, gzipSync(JSON.stringify(data)));
-  appendFileSync(join(RESULTS, "index.jsonl"), JSON.stringify({ kind, name, file: `results/${kind}/${name}.json.gz`, ...summary }) + "\n");
+  appendFileSync(join(RESULTS, "index.jsonl"), JSON.stringify({ kind, name, file: `results/${kind}/${base}.json.gz`, ...summary }) + "\n");
   console.log(`${summary.valid ? "ok     " : "INVALID"} ${kind}/${name}`, JSON.stringify(summary));
 }
 
