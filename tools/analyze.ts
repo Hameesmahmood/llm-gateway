@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { inputTokens, planRequest } from "../mock/provider.ts";
 import type { RequestResult } from "./load.ts";
 
 const dir = process.argv[2] ?? join(import.meta.dirname, "..", "results");
@@ -76,6 +77,10 @@ for (const [key, runs] of [...groups].sort()) {
       jsonSuccess: share(rs.filter((r) => !r.stream && r.ok).length, rs.filter((r) => !r.stream).length),
       ttftP50: q(streams.map((r) => r.ttftMs!), 0.5), ttftP95: q(streams.map((r) => r.ttftMs!), 0.95),
       jsonP50: q(json.map((r) => r.totalMs), 0.5), jsonP95: q(json.map((r) => r.totalMs), 0.95),
+      // A healthy non-streamed answer takes at most about 1.85 s (250 ms to the first token, 40 chunks of
+      // up to 40 ms), so a share over 2 s counts the requests a fault or a timeout slowed. Steadier than a
+      // p95 when slow requests are about 4% of the total.
+      jsonOver2s: share(json.filter((r) => r.totalMs > 2000).length, json.length),
     };
   });
 
@@ -156,6 +161,35 @@ for (const t of timeline as any[]) {
   });
 }
 
+// ---------- drain: refusals that would have fitted ----------
+//
+// A "busy" refusal turned a request away because reservations in flight held the budget. It would have
+// fitted if, when it was refused, what was already spent, plus what the requests in flight went on to
+// use, plus its own actual use, came to no more than the limit. Its actual use is known without running
+// it: the mock's plan for a request is a function of the seed, the provider and the request id.
+interface DrainRun {
+  config: { seed: string; limit: number; budgetMode: string; startAt: number };
+  requests: RequestResult[];
+  attempts: AttemptRecord[];
+}
+const drain = current.filter((r) => r.kind === "drain" && r.file).map((entry) => {
+  const run = load<DrainRun>(join(dir, "..", entry.file!));
+  const charged = new Map<string, number>();
+  for (const a of run.attempts) charged.set(a.requestId, (charged.get(a.requestId) ?? 0) + a.charged);
+  const admitted = run.requests.filter((r) => r.status === 200).map((r) => ({ start: r.scheduledMs, end: r.scheduledMs + r.totalMs, cost: charged.get(r.id) ?? 0 }));
+  const busy = run.requests.filter((r) => r.errorType === "budget_busy");
+  let fitted = 0;
+  for (const r of busy) {
+    const t = r.scheduledMs;
+    const committed = admitted.filter((a) => a.start < t).reduce((sum, a) => sum + a.cost, 0);
+    const prompt = `Question ${r.i}: summarise the ledger for batch ${r.i % 97}.`;
+    const plan = planRequest({ name: "primary", seed: run.config.seed }, r.id, 0, 256);
+    const own = inputTokens([{ content: prompt }]) + plan.outputTokens;
+    if (committed + own <= run.config.limit) fitted++;
+  }
+  return { name: entry.name, valid: entry.valid, problems: entry.problems, limit: run.config.limit, busy: busy.length, wouldHaveFitted: fitted };
+});
+
 // ---------- the rest ----------
 
 // Every valid attempt is reported, not only the latest: a rerun prompted by a number mustn't replace it.
@@ -168,6 +202,7 @@ const out = {
   perSecond,
   budget: summaries("budget"),
   drain: summaries("drain"),
+  drainFalseRefusals: drain,
   limiter: summaries("limiter"),
   cache: summaries("cache"),
   overhead: summaries("overhead"),
@@ -182,13 +217,14 @@ for (const r of invalid) console.log(`  ${r.kind}/${r.name}: ${r.problems.join("
 for (const t of timeline as any[]) {
   console.log(`\n${t.outage} outage, ${t.mode} (${t.runs} runs)`);
   for (const p of t.phases) {
-    console.log(`  ${p.phase.padEnd(18)} success ${p.success} [${p.successBySeed.join(", ")}]  stream ttft p50/p95 ${p.ttftP50}/${p.ttftP95}  json p50/p95 ${p.jsonP50}/${p.jsonP95}`);
+    console.log(`  ${p.phase.padEnd(18)} success ${p.success} [${p.successBySeed.join(", ")}]  stream ttft p50/p95 ${p.ttftP50}/${p.ttftP95}  json p50 ${p.jsonP50}, over 2 s ${p.jsonOver2s}`);
   }
   console.log(`  wasted share over no-fallback, by seed: ${t.wastedOverNoFallback.join(", ")}`);
   for (const r of t.perRun) {
     console.log(`  ${r.seed}: primary inside ${r.primaryAttemptsInside} (${r.primaryTimeoutsInside} timeouts), opened ${r.openedAtS}, closed +${r.closedAfterOutageS}s, probes ${r.probes}; wasted ${r.wastedShare}, overcharge ${r.overcharge}, clock offset ${r.clockOffsetMs} ms; received rule undercounts ${r.receivedRuleUndercountedAttempts} of ${r.abandonedWithBill} billed abandoned attempts (${r.abandonedAttempts} abandoned) by ${r.receivedRuleUndercount} tokens (they billed ${r.abandonedBilled})`);
   }
 }
+for (const d of drain) console.log(`\ndrain/${d.name}${d.valid ? "" : " (INVALID)"}: ${d.busy} refused as busy, ${d.wouldHaveFitted} would have fitted on their actual use`);
 for (const kind of ["budget", "drain", "limiter", "cache", "overhead"]) {
   for (const r of summaries(kind) as any[]) {
     const { kind: _k, name, file: _f, commit: _c, dirty: _d, node: _n, startedAt: _s, problems, ...rest } = r;

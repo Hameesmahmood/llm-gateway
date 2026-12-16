@@ -253,13 +253,14 @@ commit (with one exception, below).
 - **Commits.** Every timeline, budget, limiter, cache and overhead run is from `ca769e1`. The drain pair
   that counts is from `4fcbc74`, whose generator is `ca769e1`'s (a longer spin before each send was
   tried in between and reverted).
-- **The drain runs fail the send-lag check, and are reported as failing.** In all seven attempts, 4 or 5
-  of their 400 sends were 13 to 68 ms late, and the p99 rule fails at 4. Other kinds had 1 to 5 late
+- **The drain runs fail the send-lag check, and are reported as failing.** Each mode ran five times;
+  reserve passed twice (both from `ca769e1`), check-then-charge never. In the failing attempts 4 or 5
+  of the 400 sends were 13 to 68 ms late, and the p99 rule fails at 4. Other kinds had 1 to 5 late
   sends out of 1,600 to 1,800, none later than 22 ms, so the drain is worse, not only smaller, and the
   rule stays. Its outcome (spent, admitted, refused as busy or exhausted) was identical in every
-  attempt, which is context, not a pass.
-- **Missed:** the fast-outage trip took 1.0 to 1.25 s (20 to 25 requests, 26 to 31 primary attempts
-  with the probes), not 10 to 20. Success without fallback, outside the window, was 0.90, not 0.86.
+  attempt, to the request but for one attempt, which is context, not a pass.
+- **Missed:** the fast-outage trip took 1.0 to 1.25 s (21 to 26 requests before it, 26 to 31 primary
+  attempts with the probes), not 10 to 20. Success without fallback, outside the window, was 0.90, not 0.86.
   Waste doesn't rise with the hang rate: the mock bills nothing for a hang, and fallback adds 0.1 to 0.4
   points of wasted share over no fallback, in either outage mode.
 - **The undercount the full-reservation rule guards against never happened here.** A

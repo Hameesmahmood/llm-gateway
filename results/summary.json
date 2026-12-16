@@ -136,7 +136,8 @@
           "ttftP50": 181.7,
           "ttftP95": 254.6,
           "jsonP50": 775.6,
-          "jsonP95": 1757.2
+          "jsonP95": 1757.2,
+          "jsonOver2s": 0.045
         },
         {
           "phase": "outage, first 2 s",
@@ -152,7 +153,8 @@
           "ttftP50": 169,
           "ttftP95": 256.1,
           "jsonP50": 919.4,
-          "jsonP95": 1652.3
+          "jsonP95": 1652.3,
+          "jsonOver2s": 0.02
         },
         {
           "phase": "outage, rest",
@@ -168,7 +170,8 @@
           "ttftP50": 173.9,
           "ttftP95": 252.2,
           "jsonP50": 793.8,
-          "jsonP95": 1523.7
+          "jsonP95": 1523.7,
+          "jsonOver2s": 0.012
         },
         {
           "phase": "after, first 7 s",
@@ -184,7 +187,8 @@
           "ttftP50": 182.9,
           "ttftP95": 254.5,
           "jsonP50": 789.4,
-          "jsonP95": 6222.3
+          "jsonP95": 6222.3,
+          "jsonOver2s": 0.075
         },
         {
           "phase": "after, rest",
@@ -200,7 +204,8 @@
           "ttftP50": 172.5,
           "ttftP95": 250.9,
           "jsonP50": 820.2,
-          "jsonP95": 1832.1
+          "jsonP95": 1832.1,
+          "jsonOver2s": 0.048
         }
       ],
       "perRun": [
@@ -331,7 +336,8 @@
           "ttftP50": 181,
           "ttftP95": 254.6,
           "jsonP50": 778.6,
-          "jsonP95": 1765.1
+          "jsonP95": 1765.1,
+          "jsonOver2s": 0.045
         },
         {
           "phase": "outage, first 2 s",
@@ -347,7 +353,8 @@
           "ttftP50": 163.9,
           "ttftP95": 254.6,
           "jsonP50": 902.6,
-          "jsonP95": 1654.9
+          "jsonP95": 1654.9,
+          "jsonOver2s": 0.02
         },
         {
           "phase": "outage, rest",
@@ -363,7 +370,8 @@
           "ttftP50": 170.9,
           "ttftP95": 250.7,
           "jsonP50": 789.2,
-          "jsonP95": 1526.3
+          "jsonP95": 1526.3,
+          "jsonOver2s": 0.012
         },
         {
           "phase": "after, first 7 s",
@@ -379,7 +387,8 @@
           "ttftP50": 175.7,
           "ttftP95": 255.3,
           "jsonP50": 755.7,
-          "jsonP95": 5420.4
+          "jsonP95": 5420.4,
+          "jsonOver2s": 0.057
         },
         {
           "phase": "after, rest",
@@ -395,7 +404,8 @@
           "ttftP50": 172.9,
           "ttftP95": 250.7,
           "jsonP50": 821.9,
-          "jsonP95": 1834.6
+          "jsonP95": 1834.6,
+          "jsonOver2s": 0.048
         }
       ],
       "perRun": [
@@ -572,7 +582,8 @@
           "ttftP50": 179.4,
           "ttftP95": 251,
           "jsonP50": 747.4,
-          "jsonP95": 1454
+          "jsonP95": 1454,
+          "jsonOver2s": 0.011
         },
         {
           "phase": "outage, first 2 s",
@@ -588,7 +599,8 @@
           "ttftP50": null,
           "ttftP95": null,
           "jsonP50": null,
-          "jsonP95": null
+          "jsonP95": null,
+          "jsonOver2s": null
         },
         {
           "phase": "outage, rest",
@@ -604,7 +616,8 @@
           "ttftP50": null,
           "ttftP95": null,
           "jsonP50": null,
-          "jsonP95": null
+          "jsonP95": null,
+          "jsonOver2s": null
         },
         {
           "phase": "after, first 7 s",
@@ -620,7 +633,8 @@
           "ttftP50": 178.4,
           "ttftP95": 251.5,
           "jsonP50": 735.2,
-          "jsonP95": 1583.7
+          "jsonP95": 1583.7,
+          "jsonOver2s": 0.021
         },
         {
           "phase": "after, rest",
@@ -636,7 +650,8 @@
           "ttftP50": 171.7,
           "ttftP95": 247.7,
           "jsonP50": 795.6,
-          "jsonP95": 1414.1
+          "jsonP95": 1414.1,
+          "jsonOver2s": 0.008
         }
       ],
       "perRun": [
@@ -771,7 +786,8 @@
           "ttftP50": 181,
           "ttftP95": 255.3,
           "jsonP50": 778.4,
-          "jsonP95": 1760.3
+          "jsonP95": 1760.3,
+          "jsonOver2s": 0.045
         },
         {
           "phase": "outage, first 2 s",
@@ -787,7 +803,8 @@
           "ttftP50": 1168.5,
           "ttftP95": 1256.9,
           "jsonP50": 1906.9,
-          "jsonP95": 2657.3
+          "jsonP95": 2657.3,
+          "jsonOver2s": 0.38
         },
         {
           "phase": "outage, rest",
@@ -803,7 +820,8 @@
           "ttftP50": 1174.4,
           "ttftP95": 1252.5,
           "jsonP50": 1796.4,
-          "jsonP95": 2519.6
+          "jsonP95": 2519.6,
+          "jsonOver2s": 0.295
         },
         {
           "phase": "after, first 7 s",
@@ -819,7 +837,8 @@
           "ttftP50": 183.3,
           "ttftP95": 254.6,
           "jsonP50": 788.1,
-          "jsonP95": 6224.8
+          "jsonP95": 6224.8,
+          "jsonOver2s": 0.075
         },
         {
           "phase": "after, rest",
@@ -835,7 +854,8 @@
           "ttftP50": 173.1,
           "ttftP95": 250.9,
           "jsonP50": 822.6,
-          "jsonP95": 1835.7
+          "jsonP95": 1835.7,
+          "jsonOver2s": 0.048
         }
       ],
       "perRun": [
@@ -966,7 +986,8 @@
           "ttftP50": 181.6,
           "ttftP95": 254.5,
           "jsonP50": 777.1,
-          "jsonP95": 1758.3
+          "jsonP95": 1758.3,
+          "jsonOver2s": 0.045
         },
         {
           "phase": "outage, first 2 s",
@@ -982,7 +1003,8 @@
           "ttftP50": 1127.5,
           "ttftP95": 1254.4,
           "jsonP50": 1556.1,
-          "jsonP95": 2481.8
+          "jsonP95": 2481.8,
+          "jsonOver2s": 0.28
         },
         {
           "phase": "outage, rest",
@@ -998,7 +1020,8 @@
           "ttftP50": 170.2,
           "ttftP95": 252.1,
           "jsonP50": 796.3,
-          "jsonP95": 1541.3
+          "jsonP95": 1541.3,
+          "jsonOver2s": 0.017
         },
         {
           "phase": "after, first 7 s",
@@ -1014,7 +1037,8 @@
           "ttftP50": 168.6,
           "ttftP95": 254.1,
           "jsonP50": 764.1,
-          "jsonP95": 1937.7
+          "jsonP95": 1937.7,
+          "jsonOver2s": 0.047
         },
         {
           "phase": "after, rest",
@@ -1030,7 +1054,8 @@
           "ttftP50": 172.7,
           "ttftP95": 250.8,
           "jsonP50": 821.3,
-          "jsonP95": 1834.1
+          "jsonP95": 1834.1,
+          "jsonOver2s": 0.048
         }
       ],
       "perRun": [
@@ -1203,7 +1228,8 @@
           "ttftP50": 180.7,
           "ttftP95": 251.6,
           "jsonP50": 751.9,
-          "jsonP95": 1445.3
+          "jsonP95": 1445.3,
+          "jsonOver2s": 0.011
         },
         {
           "phase": "outage, first 2 s",
@@ -1219,7 +1245,8 @@
           "ttftP50": null,
           "ttftP95": null,
           "jsonP50": null,
-          "jsonP95": null
+          "jsonP95": null,
+          "jsonOver2s": null
         },
         {
           "phase": "outage, rest",
@@ -1235,7 +1262,8 @@
           "ttftP50": null,
           "ttftP95": null,
           "jsonP50": null,
-          "jsonP95": null
+          "jsonP95": null,
+          "jsonOver2s": null
         },
         {
           "phase": "after, first 7 s",
@@ -1251,7 +1279,8 @@
           "ttftP50": 178.1,
           "ttftP95": 252.6,
           "jsonP50": 740.9,
-          "jsonP95": 1570.8
+          "jsonP95": 1570.8,
+          "jsonOver2s": 0.021
         },
         {
           "phase": "after, rest",
@@ -1267,7 +1296,8 @@
           "ttftP50": 171.6,
           "ttftP95": 248,
           "jsonP50": 790.2,
-          "jsonP95": 1412.9
+          "jsonP95": 1412.9,
+          "jsonOver2s": 0.008
         }
       ],
       "perRun": [
@@ -5860,6 +5890,28 @@
       "ok": 169,
       "busy": 0,
       "exhausted": 231
+    }
+  ],
+  "drainFalseRefusals": [
+    {
+      "name": "reserve",
+      "valid": false,
+      "problems": [
+        "send lag p99 18.5 ms: the generator fell behind"
+      ],
+      "limit": 20000,
+      "busy": 27,
+      "wouldHaveFitted": 27
+    },
+    {
+      "name": "check-then-charge",
+      "valid": false,
+      "problems": [
+        "send lag p99 43.0 ms: the generator fell behind"
+      ],
+      "limit": 20000,
+      "busy": 0,
+      "wouldHaveFitted": 0
     }
   ],
   "limiter": [
