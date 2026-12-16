@@ -248,21 +248,18 @@ what the mocks billed, and the generator's send lag under 5 ms at p99. Modes are
 seed. The budget, drain, two-instance limiter, cache and overhead runs follow in the same batch, from the same
 commit (with one exception, below).
 
-**What the batch showed against the predictions (Friday; the write-up is Saturday's).**
+**What the batch showed against the predictions** (recorded after the runs; the full account, with
+the independent review's corrections, is in [RESULTS.md](RESULTS.md)).
 
-- **Commits.** Every timeline, budget, limiter, cache and overhead run is from `ca769e1`. The drain pair
-  that counts is from `4fcbc74`, whose generator is `ca769e1`'s (a longer spin before each send was
-  tried in between and reverted).
-- **The drain runs fail the send-lag check, and are reported as failing.** Each mode ran five times;
-  reserve passed twice (both from `ca769e1`), check-then-charge never. In the failing attempts 4 or 5
-  of the 400 sends were 13 to 68 ms late, and the p99 rule fails at 4. Other kinds had 1 to 5 late
-  sends out of 1,600 to 1,800, none later than 22 ms, so the drain is worse, not only smaller, and the
-  rule stays. Its outcome (spent, admitted, refused as busy or exhausted) was identical in every
-  attempt, to the request but for one attempt, which is context, not a pass.
+- **Commits.** Every timeline, budget, limiter, cache and overhead run is from `ca769e1`. The drain runs
+  were repeated: three attempts per mode from `ca769e1`, one from `30e9cd6` (with a longer spin before
+  each send, since reverted) and one from `4fcbc74` (the generator back as it was).
+- **The drain runs fail the send-lag check, and are reported as failing.** Reserve passed in two of its
+  five attempts (both `ca769e1`); check-then-charge never did. The rule stays as written.
 - **Missed:** the fast-outage trip took 1.0 to 1.25 s (21 to 26 requests before it, 26 to 31 primary
   attempts with the probes), not 10 to 20. Success without fallback, outside the window, was 0.90, not 0.86.
-  Waste doesn't rise with the hang rate: the mock bills nothing for a hang, and fallback adds 0.1 to 0.4
-  points of wasted share over no fallback, in either outage mode.
+  Waste doesn't rise with hangs, but only because the mock bills nothing for a hang (the hang rate
+  wasn't varied); fallback changes the wasted share by −0.1 to +0.4 points.
 - **The undercount the full-reservation rule guards against never happened here.** A
   received-plus-input-estimate rule undercounted none of the 47 to 111 billed abandoned attempts per
   run, because one token per four characters overestimates this mock's tokens (one word, about seven
@@ -315,11 +312,12 @@ commit (with one exception, below).
 - `src/server.ts`: the HTTP server (Node's own `http`, no framework, to keep the overhead measurable).
 - `src/auth.ts`, `src/ratelimit.ts`, `src/budget.ts`: keys, the bucket and budgets, each a Lua script
   run through the Redis client.
-- `src/router.ts`, `src/breaker.ts`, `src/timeouts.ts`: attempts, fallback and the breaker.
-- `src/cache.ts`, `src/stream.ts`: the response cache and server-sent events.
+- `src/router.ts`, `src/upstream.ts`, `src/breaker.ts`: routing and fallback, one attempt with its
+  timeouts, and the breaker.
+- `src/cache.ts`, `src/sse.ts`: the response cache and server-sent events.
 - `src/config.ts`: aliases, provider chains, limits.
 - `mock/`: the mock provider. `tools/`: the load generator, the experiment runner, the chart, the key
-  script. `test/`: Vitest, with Redis in Testcontainers as in Week 2.
+  script. `test/`: Vitest, with Redis in Testcontainers.
 
 Stack: TypeScript on Node 22 with native type stripping (no build step), TypeScript 7 for
 `tsc --noEmit`, the official `redis` client, Vitest with Testcontainers, Docker Compose for Redis.
@@ -328,8 +326,7 @@ Stack: TypeScript on Node 22 with native type stripping (no build step), TypeScr
 
 - **The faults are self-authored.** Fallback rescues the failures the mock is written to produce. That's
   why the headline is what each feature costs and where it stops helping, not that it works.
-- **Mocks, not providers.** Real providers fail in messier ways and bill differently. No paid calls this
-  week.
+- **Mocks, not providers.** Real providers fail in messier ways and bill differently. No paid calls.
 - **The breaker is per instance**, by choice (above).
 - **Loopback latency on one laptop.** The gateway's added latency here is a floor, not a production
   figure.
@@ -342,23 +339,8 @@ Stack: TypeScript on Node 22 with native type stripping (no build step), TypeScr
 - CI runs the tests and a short fault-injection smoke run.
 - The README covers the problem, the results, how to rerun them, the decisions and the limits, and has
   had an independent review before going public.
-- The explain test is passed.
 
-## Schedule (Monday 7 to Sunday 13 December; started a day short, and Tuesday was missed)
+## Cut for time
 
-- **Monday:** concepts, this plan, README pitch, skeleton, CI. *(Done.)*
-- **Tuesday:** missed; its work moved to Wednesday.
-- **Wednesday:** the mock provider, auth, the rate limiter, budget reservation, with tests; auth and
-  rate limits wired into `/v1/messages`.
-- **Thursday:** routing, timeouts, fallback, the breaker, streaming, with budgets reserved and settled
-  around each call. (Also the weekly open-source hour, moved from Wednesday.)
-- **Friday:** the cache (non-streamed responses), degradation, the load generator, the CI smoke run,
-  and every experiment run: 3 modes × 2 outage modes × 3 repeats, about 90 seconds each. The load
-  generator, runner and a dry run first; the batch then runs from a pinned worktree while the cache and
-  degradation are built, and only the cache-savings run uses the later commit.
-- **Saturday:** results, chart, README, explain test, independent review.
-- **Sunday:** ship.
-
-**Already cut:** caching streamed responses (only non-streamed responses are cached). If more has to go,
-cut in this order: the two-instance limiter run, then the cache-savings workload. Keep the
-budget-concurrency result and the breaker timeline: they're the headline.
+Caching and degrading streamed responses (only non-streamed responses are cached). Everything else in
+this plan was built and run.

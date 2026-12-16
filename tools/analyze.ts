@@ -161,33 +161,37 @@ for (const t of timeline as any[]) {
   });
 }
 
-// ---------- drain: refusals that would have fitted ----------
+// ---------- drain: what reserving costs ----------
 //
-// A "busy" refusal turned a request away because reservations in flight held the budget. It would have
-// fitted if, when it was refused, what was already spent, plus what the requests in flight went on to
-// use, plus its own actual use, came to no more than the limit. Its actual use is known without running
-// it: the mock's plan for a request is a function of the seed, the provider and the request id.
+// Each request's real use is known without running it: the mock's plan for a request is a function of
+// the seed, the provider and the request id. So the run can be compared with an admitter that knew every
+// request's real use in advance and admitted in arrival order while it fitted. Busy refusals are also
+// counted jointly: how many of them, in order, fit together in what was left unspent.
 interface DrainRun {
   config: { seed: string; limit: number; budgetMode: string; startAt: number };
   requests: RequestResult[];
-  attempts: AttemptRecord[];
+  budget: { spent: number };
 }
 const drain = current.filter((r) => r.kind === "drain" && r.file).map((entry) => {
   const run = load<DrainRun>(join(dir, "..", entry.file!));
-  const charged = new Map<string, number>();
-  for (const a of run.attempts) charged.set(a.requestId, (charged.get(a.requestId) ?? 0) + a.charged);
-  const admitted = run.requests.filter((r) => r.status === 200).map((r) => ({ start: r.scheduledMs, end: r.scheduledMs + r.totalMs, cost: charged.get(r.id) ?? 0 }));
-  const busy = run.requests.filter((r) => r.errorType === "budget_busy");
-  let fitted = 0;
-  for (const r of busy) {
-    const t = r.scheduledMs;
-    const committed = admitted.filter((a) => a.start < t).reduce((sum, a) => sum + a.cost, 0);
-    const prompt = `Question ${r.i}: summarise the ledger for batch ${r.i % 97}.`;
-    const plan = planRequest({ name: "primary", seed: run.config.seed }, r.id, 0, 256);
-    const own = inputTokens([{ content: prompt }]) + plan.outputTokens;
-    if (committed + own <= run.config.limit) fitted++;
+  const use = (r: RequestResult) =>
+    inputTokens([{ content: `Question ${r.i}: summarise the ledger for batch ${r.i % 97}.` }]) +
+    planRequest({ name: "primary", seed: run.config.seed }, r.id, 0, 256).outputTokens;
+  let known = 0, knownServed = 0;
+  for (const r of [...run.requests].sort((x, y) => x.i - y.i)) {
+    if (known + use(r) <= run.config.limit) { known += use(r); knownServed++; }
   }
-  return { name: entry.name, valid: entry.valid, problems: entry.problems, limit: run.config.limit, busy: busy.length, wouldHaveFitted: fitted };
+  let left = run.config.limit - run.budget.spent, busyJointlyFit = 0;
+  const busy = run.requests.filter((r) => r.errorType === "budget_busy").sort((x, y) => x.i - y.i);
+  for (const r of busy) {
+    if (use(r) <= left) { left -= use(r); busyJointlyFit++; }
+  }
+  return {
+    name: entry.name, file: entry.file, valid: entry.valid, problems: entry.problems, seed: run.config.seed, limit: run.config.limit,
+    spent: run.budget.spent, unspent: run.config.limit - run.budget.spent,
+    served: run.requests.filter((r) => r.ok).length, servedKnowingUse: knownServed,
+    busy: busy.length, busyJointlyFit,
+  };
 });
 
 // ---------- the rest ----------
@@ -202,7 +206,7 @@ const out = {
   perSecond,
   budget: summaries("budget"),
   drain: summaries("drain"),
-  drainFalseRefusals: drain,
+  drainCost: drain,
   limiter: summaries("limiter"),
   cache: summaries("cache"),
   overhead: summaries("overhead"),
@@ -224,7 +228,7 @@ for (const t of timeline as any[]) {
     console.log(`  ${r.seed}: primary inside ${r.primaryAttemptsInside} (${r.primaryTimeoutsInside} timeouts), opened ${r.openedAtS}, closed +${r.closedAfterOutageS}s, probes ${r.probes}; wasted ${r.wastedShare}, overcharge ${r.overcharge}, clock offset ${r.clockOffsetMs} ms; received rule undercounts ${r.receivedRuleUndercountedAttempts} of ${r.abandonedWithBill} billed abandoned attempts (${r.abandonedAttempts} abandoned) by ${r.receivedRuleUndercount} tokens (they billed ${r.abandonedBilled})`);
   }
 }
-for (const d of drain) console.log(`\ndrain/${d.name}${d.valid ? "" : " (INVALID)"}: ${d.busy} refused as busy, ${d.wouldHaveFitted} would have fitted on their actual use`);
+for (const d of drain) console.log(`\ndrain/${d.name}${d.valid ? "" : " (INVALID)"}: served ${d.served}, an admitter knowing real use ${d.servedKnowingUse}; ${d.unspent} tokens unspent; ${d.busy} busy refusals, ${d.busyJointlyFit} of them fit together`);
 for (const kind of ["budget", "drain", "limiter", "cache", "overhead"]) {
   for (const r of summaries(kind) as any[]) {
     const { kind: _k, name, file: _f, commit: _c, dirty: _d, node: _n, startedAt: _s, problems, ...rest } = r;

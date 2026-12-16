@@ -1,4 +1,4 @@
-// A real Redis for the tests, in Testcontainers, as in Week 2.
+// A real Redis for the tests, in Testcontainers.
 import { RedisContainer, type StartedRedisContainer } from "@testcontainers/redis";
 import { createClient } from "redis";
 import type { Redis } from "../src/redis.ts";

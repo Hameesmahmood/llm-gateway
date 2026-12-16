@@ -3,7 +3,7 @@
 // The bucket lives in Redis, so every gateway instance shares it, and a Lua script refills, checks and
 // takes in one atomic step, on Redis's own clock. The bucket holds 10 seconds' worth of requests, not a
 // minute's: a bucket that starts with a full minute's worth lets that burst through on top of the
-// steady rate, nearly twice the limit in the first minute (Week 4's lesson).
+// steady rate, nearly twice the limit in the first minute.
 //
 // LocalRateLimiter is the same algorithm in one process's memory. It exists for the switched-off
 // experiment: two gateway instances with one each let a key through at twice its limit.

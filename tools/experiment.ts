@@ -331,9 +331,9 @@ async function budgetConcurrency(ctx: Ctx, opts: { budgetMode: "reserve" | "chec
     const end = await readEnd(stack, "none", ctx.budgets);
     const totalBilled = Object.values(end.stats).reduce((sum, s) => sum + billed(s), 0);
     const charged = end.attempts.reduce((sum, a) => sum + a.charged, 0);
+    // An overspend is the result under test, recorded in the summary, never a reason to discard a run.
     const problems: string[] = [];
     if (charged < totalBilled) problems.push(`charged ${charged} < billed ${totalBilled}`);
-    if (opts.budgetMode === "reserve" && trials.some((t) => t.overspend > 0)) problems.push("reserve-then-settle overspent");
     if (trials.some((t) => t.reserved !== 0)) problems.push("reservations left after a trial");
     const summary = {
       valid: problems.length === 0, problems, ...ctx.prov, budgetMode: opts.budgetMode,
@@ -366,7 +366,6 @@ async function drain(ctx: Ctx, opts: { budgetMode: "reserve" | "check-then-charg
     const requests = await runLoad({ targets: stack.gateways, apiKey: raw, ratePerSecond: opts.rate, durationMs: opts.durationMs, startAt, seed, streamShare: 0.5 });
     const end = await readEnd(stack, key.id, ctx.budgets);
     const problems = ledgerChecks({ requests, expected: Math.floor((opts.durationMs / 1000) * opts.rate), allow429: true, ...end });
-    if (opts.budgetMode === "reserve" && end.budget.spent > opts.limit) problems.push("reserve-then-settle overspent");
     const summary = {
       valid: problems.length === 0, problems, ...ctx.prov, budgetMode: opts.budgetMode, limit: opts.limit,
       spent: end.budget.spent,

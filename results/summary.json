@@ -5892,26 +5892,38 @@
       "exhausted": 231
     }
   ],
-  "drainFalseRefusals": [
+  "drainCost": [
     {
       "name": "reserve",
+      "file": "results/drain/reserve.2.json.gz",
       "valid": false,
       "problems": [
         "send lag p99 18.5 ms: the generator fell behind"
       ],
+      "seed": "drain-reserve",
       "limit": 20000,
+      "spent": 19798,
+      "unspent": 202,
+      "served": 161,
+      "servedKnowingUse": 162,
       "busy": 27,
-      "wouldHaveFitted": 27
+      "busyJointlyFit": 2
     },
     {
       "name": "check-then-charge",
+      "file": "results/drain/check-then-charge.2.json.gz",
       "valid": false,
       "problems": [
         "send lag p99 43.0 ms: the generator fell behind"
       ],
+      "seed": "drain-check-then-charge",
       "limit": 20000,
+      "spent": 20658,
+      "unspent": -658,
+      "served": 169,
+      "servedKnowingUse": 165,
       "busy": 0,
-      "wouldHaveFitted": 0
+      "busyJointlyFit": 0
     }
   ],
   "limiter": [
