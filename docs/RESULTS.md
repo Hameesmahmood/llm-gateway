@@ -58,7 +58,7 @@ chance, so this share was chosen after the runs. Both are in `summary.json`.)
 
 | Mode | Phase | Success | Stream first token, p50 / p95 | Non-streamed over 2 s |
 | --- | --- | --- | --- | --- |
-| No fallback | before (10 to 30 s) | 89.8% | 181 / 252 ms | 1.1% |
+| No fallback | before (10 to 30 s) | 89.8% (89 to 91) | 181 / 252 ms | 1.1% |
 | | outage (30 to 60 s) | 0% | none | none |
 | | after, first 7 s | 87.6% (86 to 89) | 178 / 253 ms | 2.1% |
 | | after, rest | 91.4% (89 to 93) | 172 / 248 ms | 0.8% |

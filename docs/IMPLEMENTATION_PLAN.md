@@ -241,10 +241,8 @@ under `caffeinate`, and any run with a frozen generator is marked invalid.
 per-second p95 is noise: success and p50 are reported per second, and p95 per phase (before, the first
 2 seconds of the outage, the rest of it, after), pooled across the three repeats. Streams are timed to
 their first `content_block_delta`; non-streamed requests by total time, separately. Every run is
-checked before it counts: every scheduled request answered exactly once, no gateway 429s or 500s,
-breaker transitions present only with the breaker on, every attempt the gateway logged found at the
-mock it names and nothing else there, the budget's spend equal to the attempts' charges and at least
-what the mocks billed, and the generator's send lag under 5 ms at p99. Modes are interleaved within each
+checked before it counts; which checks apply to which kind of run is tabled in
+[RESULTS.md](RESULTS.md#what-each-run-was-checked-for). The timeline runs get all of them. Modes are interleaved within each
 seed. The budget, drain, two-instance limiter, cache and overhead runs follow in the same batch, from the same
 commit (with one exception, below).
 

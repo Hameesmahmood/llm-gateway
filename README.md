@@ -144,8 +144,8 @@ experiments (its send-lag limit is loosened to 25 ms for shared CI machines).
   count, and the cheaper "received plus estimate" charge never undercounted here only because this
   mock's tokens are long words.
 - **One laptop, loopback, Redis in Docker.** The overhead figures say little about production latency.
-- **The budget-drain runs fail their own validity check** (a few sends 13 to 68 ms late) and are
-  reported as failing.
+- **The budget-drain runs fail their own validity check** (4 to 6 of 400 sends more than 5 ms late,
+  up to 78 ms) and are reported as failing.
 - **Not built:** caching or degrading streams, coalescing identical requests in flight, a failure-rate
   breaker (which would trip sooner than consecutive counting does), shared breaker state across
   instances.
